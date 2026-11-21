@@ -1,0 +1,38 @@
+{
+  "status": "ok",
+  "stage": "complete",
+  "mode": "locked",
+  "config": {
+    "python": "3.13",
+    "visible_device": "0",
+    "device": "cuda:0",
+    "expected_gpu": "Tesla T4",
+    "dataset": "nyu-mll/glue",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "subset": "sst2",
+    "model": "answerdotai/ModernBERT-base",
+    "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "train_split": "train",
+    "eval_split": "validation",
+    "train_size": 4,
+    "eval_size": 8,
+    "text_column": "sentence",
+    "label_column": "label",
+    "seed": 42,
+    "max_length": 128,
+    "num_labels": 2,
+    "dtype": "float32",
+    "attention": "sdpa",
+    "learning_rate": 2e-05
+  },
+  "runner_sha256": "131152c4bcde395b8c8c850bce5cff3026b91b62610a7d9c3b2e5d6aa7dccd42",
+  "loss": 0.7563655376434326,
+  "logits_shape": [
+    8,
+    2
+  ],
+  "device": "cuda:0",
+  "peak_allocated_bytes": 3110693888,
+  "compute_process_s": 26.869909592,
+  "elapsed_s": 145.68968615499998
+}
