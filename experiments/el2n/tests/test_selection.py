@@ -1,4 +1,5 @@
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 import json
@@ -6,7 +7,8 @@ import json
 import numpy as np
 
 from experiments.el2n.scoring import el2n_scores, top_ids
-from experiments.el2n.run import DEFAULT_CONFIG, select, subset_size
+from experiments.el2n.run import DEFAULT_CONFIG, cohort_positions, select, subset_size
+from experiments.el2n.series import summarize_pair
 
 
 class SelectionTest(unittest.TestCase):
@@ -44,6 +46,60 @@ class SelectionTest(unittest.TestCase):
             subset_size(9, 0.1)
         with self.assertRaises(ValueError):
             select({"idx": [1, 1]}, "random", self.config, 42)
+
+    def test_seeded_cohort_has_same_order_for_every_variant(self):
+        positions = cohort_positions(5, 4, 2026)
+        self.assertEqual(positions, sorted(np.random.default_rng(2026).choice(5, size=4, replace=False)))
+        self.assertEqual(list(cohort_positions(5, 2, None)), [0, 1])
+        self.assertIsNone(cohort_positions(5, None, None))
+        with self.assertRaises(ValueError):
+            cohort_positions(5, None, 2026)
+        cohort = {key: [values[i] for i in positions] for key, values in self.train.items()}
+        scores = dict.fromkeys(cohort["idx"], 0.25)
+        hashes = set()
+        with patch("experiments.el2n.run.score_train", return_value=scores):
+            for seed in (42, 43):
+                for method in ("random", "el2n"):
+                    report = json.loads(json.dumps(select(cohort, method, self.config, seed)))
+                    hashes.add(report["input_ids_sha256"])
+                    self.assertEqual(set(report["selected_ids"]) - set(cohort["idx"]), set())
+                    self.assertEqual(sum(report["input_label_counts"].values()), 4)
+                    self.assertEqual(report["k"], 1)
+        self.assertEqual(len(hashes), 1)
+
+    def test_score_report_keeps_old_fields_and_class_diagnostics(self):
+        scores = {81: 0.2, 12: 0.5, 53: 1.1, 4: 0.1, 25: 0.5}
+        with patch("experiments.el2n.run.score_train", return_value=scores):
+            report = json.loads(json.dumps(select(self.train, "el2n", self.config, 42)))
+        self.assertEqual(report["selected_ids"], [53, 12])
+        self.assertEqual(report["selected_label_counts"], {"0": 1, "1": 1})
+        self.assertGreaterEqual(report["score_s"], 0)
+        self.assertGreaterEqual(report["select_s"], 0)
+        self.assertEqual(report["score_by_label"]["0"]["top_ids"], [12, 25, 4])
+        self.assertAlmostEqual(report["score_by_label"]["1"]["median"], 0.65)
+        self.assertAlmostEqual(report["score_by_label"]["1"]["p90"], 1.01)
+
+    def test_pair_summary_checks_same_inputs(self):
+        scores = dict.fromkeys(self.train["idx"], 0.25)
+        with TemporaryDirectory() as tmp, patch("experiments.el2n.run.score_train", return_value=scores):
+            path = Path(tmp)
+            for method in ("random", "el2n"):
+                report = select(self.train, method, self.config, 42)
+                report.update(config={"el2n": {"batch_size": 16}}, limit=5, cohort_seed=2026,
+                              source_commit="test", source_sha256="test", gpu="T4", gpu_memory_bytes=1024,
+                              peak_allocated_bytes=512)
+                (path / method).mkdir()
+                (path / method / "selection.json").write_text(json.dumps(report))
+            with patch("builtins.print"):
+                summarize_pair(path)
+            summary = json.loads((path / "pair.json").read_text())
+            self.assertEqual(summary["overlap"], len(set(report["selected_ids"]) & set(
+                select(self.train, "random", self.config, 42)["selected_ids"])))
+            self.assertEqual(summary["batch_size"], 16)
+            report["input_ids_sha256"] = "different"
+            (path / "el2n/selection.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "input_ids_sha256"):
+                summarize_pair(path)
 
     def test_pilot_uses_revisions_verified_in_smoke(self):
         report = Path(__file__).resolve().parents[3] / "docs/kaggle-smoke/smoke.json"

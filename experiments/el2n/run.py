@@ -3,8 +3,10 @@
 import argparse
 from collections import Counter
 from decimal import Decimal
+import hashlib
 import json
 from pathlib import Path
+import subprocess
 from time import perf_counter
 
 import numpy as np
@@ -13,6 +15,50 @@ from experiments.el2n.scoring import score_train, top_ids
 
 
 DEFAULT_CONFIG = Path(__file__).with_name("config.json")
+
+
+def cohort_positions(size, limit, cohort_seed):
+    if limit is None:
+        if cohort_seed is not None:
+            raise ValueError("--cohort-seed requires --limit")
+        return None
+    if not 0 < limit <= size:
+        raise ValueError("--limit must be between 1 and the train size")
+    if cohort_seed is None:
+        return range(limit)
+    positions = np.random.default_rng(cohort_seed).choice(size, size=limit, replace=False)
+    return np.sort(positions).tolist()
+
+
+def score_diagnostics(ids, labels, scores):
+    by_label = {label: [] for label in sorted(set(labels.values()))}
+    for idx in ids:
+        by_label[labels[idx]].append(idx)
+    return {
+        label: {
+            "median": float(np.median([scores[idx] for idx in members])),
+            "p90": float(np.percentile([scores[idx] for idx in members], 90)),
+            "top_ids": top_ids(members, {idx: scores[idx] for idx in members}, 10),
+        }
+        for label, members in by_label.items()
+    }
+
+
+def source_commit():
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=DEFAULT_CONFIG.parent,
+            stderr=subprocess.DEVNULL, text=True,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def source_sha256():
+    paths = ("pilot.sh", "run.py", "scoring.py", "series.py")
+    checksums = [hashlib.sha256(DEFAULT_CONFIG.with_name(name).read_bytes()).hexdigest()
+                 for name in paths]
+    return hashlib.sha256("".join(checksums).encode()).hexdigest()
 
 
 def subset_size(size, fraction):
@@ -30,9 +76,10 @@ def select(train, method, config, seed):
     if len(set(ids)) != len(ids):
         raise ValueError("Duplicate idx in train")
     k = subset_size(len(ids), config["fraction"])
+    timings = {}
     start = perf_counter()
     if method == "el2n":
-        scores = score_train(train, config["el2n"], seed)
+        scores = score_train(train, config["el2n"], seed, timings=timings)
         scored = perf_counter()
         selected = top_ids(ids, scores, k)
     elif method == "random":
@@ -44,12 +91,17 @@ def select(train, method, config, seed):
     if len(selected) != k or len(set(selected)) != k or not set(selected).issubset(ids):
         raise ValueError("Selection must contain k distinct train IDs")
     labels = dict(zip(ids, train["label"]))
-    return {
+    report = {
         "method": method, "seed": seed, "split": "train", "train_size": len(ids), "k": k,
         "fraction": config["fraction"], "selected_ids": selected,
         "selected_label_counts": dict(Counter(labels[idx] for idx in selected)),
+        "input_label_counts": dict(Counter(labels.values())),
+        "input_ids_sha256": hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest(),
         "score_s": scored - start, "select_s": finished - scored,
     }
+    if method == "el2n":
+        report.update(score_timing=timings, score_by_label=score_diagnostics(ids, labels, scores))
+    return report
 
 
 def main():
@@ -57,27 +109,48 @@ def main():
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--method", required=True, choices=["random", "el2n"])
     parser.add_argument("--seed", required=True, type=int)
-    parser.add_argument("--limit", type=int, help="Use the first N train rows for a pilot")
+    parser.add_argument("--limit", type=int, help="Use N train rows for a pilot (prefix by default)")
+    parser.add_argument("--cohort-seed", type=int, help="Sample --limit train rows instead of taking a prefix")
+    parser.add_argument("--batch-size", type=int, help="Override the EL2N batch size")
+    parser.add_argument("--cached-train", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--output", required=True, type=Path, help="New run directory")
     args = parser.parse_args()
+    if args.cohort_seed is not None and (args.limit is None or args.cohort_seed < 0):
+        parser.error("--cohort-seed must be non-negative and requires --limit")
     config = json.loads(args.config.read_text())
+    if args.batch_size is not None:
+        if args.batch_size < 1:
+            parser.error("--batch-size must be positive")
+        config["el2n"]["batch_size"] = args.batch_size
 
-    from datasets import load_dataset
+    from datasets import load_dataset, load_from_disk
 
-    train = load_dataset(config["dataset"], config["subset"], revision=config["dataset_revision"],
-                         split="train")
-    if args.limit is not None:
-        if not 0 < args.limit <= len(train):
-            parser.error("--limit must be between 1 and the train size")
-        train = train.select(range(args.limit))
+    if args.cached_train is None:
+        train = load_dataset(config["dataset"], config["subset"], revision=config["dataset_revision"],
+                             split="train")
+    else:
+        train = load_from_disk(str(args.cached_train))
+    try:
+        positions = cohort_positions(len(train), args.limit, args.cohort_seed)
+    except ValueError as error:
+        parser.error(str(error))
+    if positions is not None:
+        train = train.select(positions)
     args.output.mkdir(parents=True, exist_ok=False)
-    result = select(train, args.method, config, args.seed)
-    result.update(config=config, limit=args.limit)
     if args.method == "el2n":
         import torch
 
+        try:
+            result = select(train, args.method, config, args.seed)
+        except torch.cuda.OutOfMemoryError as error:
+            parser.exit(75, f"CUDA out of memory: {error}\n")
         result.update(gpu=torch.cuda.get_device_name(0),
+                      gpu_memory_bytes=torch.cuda.get_device_properties(0).total_memory,
                       peak_allocated_bytes=torch.cuda.max_memory_allocated(0))
+    else:
+        result = select(train, args.method, config, args.seed)
+    result.update(config=config, limit=args.limit, cohort_seed=args.cohort_seed,
+                  source_commit=source_commit(), source_sha256=source_sha256())
     dest = args.output / "selection.json"
     pending = dest.with_suffix(".tmp")
     pending.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

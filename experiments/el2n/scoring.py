@@ -1,5 +1,7 @@
 """EL2N for SST-2, using a single early checkpoint per selection seed."""
 
+from time import perf_counter
+
 import numpy as np
 
 
@@ -26,7 +28,7 @@ def top_ids(train_ids, scores, k):
     return sorted(train_ids, key=lambda idx: (-scores[idx], idx))[:k]
 
 
-def score_train(train, config, seed, device="cuda:0"):
+def score_train(train, config, seed, device="cuda:0", *, timings=None):
     import torch
     from torch.utils.data import DataLoader
     from transformers import AutoModelForSequenceClassification, AutoTokenizer, set_seed
@@ -36,12 +38,20 @@ def score_train(train, config, seed, device="cuda:0"):
         raise RuntimeError("EL2N pilot requires a GPU")
     if config["epochs"] < 1:
         raise ValueError("Train the scoring model for at least one epoch")
+
+    def boundary():
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        return perf_counter()
+
     set_seed(seed)
+    started = boundary()
     tokenizer = AutoTokenizer.from_pretrained(config["model"], revision=config["revision"])
     model = AutoModelForSequenceClassification.from_pretrained(
         config["model"], revision=config["revision"], num_labels=2,
         dtype=torch.float32, attn_implementation="sdpa",
     ).to(device)
+    loaded = boundary()
 
     def collate(rows):
         inputs = tokenizer(
@@ -62,6 +72,7 @@ def score_train(train, config, seed, device="cuda:0"):
             loss = model(**inputs, labels=labels.to(device)).loss
             loss.backward()
             optimizer.step()
+    trained = boundary()
 
     model.eval()
     scores = {}
@@ -70,6 +81,8 @@ def score_train(train, config, seed, device="cuda:0"):
         for ids, inputs, labels in scoring_loader:
             probs = model(**inputs).logits.softmax(dim=-1).cpu().numpy()
             scores.update(zip(ids, el2n_scores(probs, labels.numpy())))
-    if device.type == "cuda":
-        torch.cuda.synchronize(device)
+    finished = boundary()
+    if timings is not None:
+        timings.update(model_load_s=loaded - started, proxy_train_s=trained - loaded,
+                       inference_s=finished - trained)
     return scores

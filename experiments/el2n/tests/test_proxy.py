@@ -33,7 +33,10 @@ class ProxyTest(unittest.TestCase):
             ids = [91, 8, 32]
             train = Dataset.from_dict({"idx": ids, "sentence": ["good", "bad", "good"],
                                        "label": [1, 0, 0]})
-            scores = score_train(train, config, seed=42, device="cpu")
+            timings = {}
+            scores = score_train(train, config, seed=42, device="cpu", timings=timings)
             self.assertEqual(set(scores), set(ids))
+            self.assertEqual(set(timings), {"model_load_s", "proxy_train_s", "inference_s"})
+            self.assertTrue(all(duration >= 0 for duration in timings.values()))
             # Same input with opposite gold labels gives complementary binary errors.
             self.assertAlmostEqual(scores[91] + scores[32], 2**0.5, places=5)
