@@ -25,7 +25,7 @@
     "attention": "sdpa",
     "learning_rate": 2e-05
   },
-  "runner_sha256": "131152c4bcde395b8c8c850bce5cff3026b91b62610a7d9c3b2e5d6aa7dccd42",
+  "runner_sha256": "e3c384d314f899e46c08b4c4c7d8f667ae56431bb9c2e7283ad4bd8c707c4662",
   "loss": 0.7563655376434326,
   "logits_shape": [
     8,
@@ -33,6 +33,6 @@
   ],
   "device": "cuda:0",
   "peak_allocated_bytes": 3110693888,
-  "compute_process_s": 26.869909592,
-  "elapsed_s": 145.68968615499998
+  "compute_process_s": 16.054140546999975,
+  "elapsed_s": 129.50041390899997
 }
