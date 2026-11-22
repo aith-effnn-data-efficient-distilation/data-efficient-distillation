@@ -85,21 +85,31 @@ class SelectionTest(unittest.TestCase):
             path = Path(tmp)
             for method in ("random", "el2n"):
                 report = select(self.train, method, self.config, 42)
-                report.update(config={"el2n": {"batch_size": 16}}, limit=5, cohort_seed=2026,
+                report.update(config={"fraction": 0.4, "el2n": {"batch_size": 16}},
+                              limit=None, cohort_seed=None,
                               source_commit="test", source_sha256="test", gpu="T4", gpu_memory_bytes=1024,
                               peak_allocated_bytes=512)
                 (path / method).mkdir()
                 (path / method / "selection.json").write_text(json.dumps(report))
             with patch("builtins.print"):
-                summarize_pair(path)
+                summarize_pair(path, self.train)
             summary = json.loads((path / "pair.json").read_text())
             self.assertEqual(summary["overlap"], len(set(report["selected_ids"]) & set(
                 select(self.train, "random", self.config, 42)["selected_ids"])))
             self.assertEqual(summary["batch_size"], 16)
-            report["input_ids_sha256"] = "different"
-            (path / "el2n/selection.json").write_text(json.dumps(report))
-            with self.assertRaisesRegex(ValueError, "input_ids_sha256"):
-                summarize_pair(path)
+            self.assertEqual(summary["source_commit"], "test")
+            for overrides, error in (
+                ({"input_ids_sha256": "different"}, "input_ids_sha256"),
+                ({"selected_ids": [12, 12]}, "duplicate IDs"),
+                ({"selected_ids": [12, 999]}, "do not belong"),
+                ({"selected_label_counts": {"0": 999}}, "class counts are invalid"),
+            ):
+                with self.subTest(overrides=overrides):
+                    (path / "pair.json").unlink(missing_ok=True)
+                    (path / "el2n/selection.json").write_text(json.dumps(report | overrides))
+                    with self.assertRaisesRegex(ValueError, error):
+                        summarize_pair(path, self.train)
+                    self.assertFalse((path / "pair.json").exists())
 
     def test_pilot_uses_revisions_verified_in_smoke(self):
         report = Path(__file__).resolve().parents[3] / "docs/kaggle-smoke/smoke.json"

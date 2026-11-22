@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Usage: bash experiments/el2n/pilot.sh {4096|8192|full} /kaggle/working/NEW_SERIES
+# Usage: bash experiments/el2n/pilot.sh {4096|8192|full} NEW_OUTPUT_DIRECTORY [42|43]
 set -eu
 cd "$(dirname "$0")/../.."
 
-if [[ $# != 2 || ! $1 =~ ^(full|[1-9][0-9]*)$ ]]; then
-  echo "Usage: $0 SIZE_OR_full NEW_OUTPUT_DIRECTORY" >&2
+if [[ $# -lt 2 || $# -gt 3 || ! $1 =~ ^(full|[1-9][0-9]*)$ || ! ${3:-42} =~ ^(42|43)$ ]]; then
+  echo "Usage: $0 SIZE_OR_full NEW_OUTPUT_DIRECTORY [42|43]" >&2
   exit 2
 fi
 size=$1
 output=$2
-cohort=()
-if [[ $size != full ]]; then
-  cohort=(--limit "$size" --cohort-seed 2026)
+seeds=(42 43)
+if [[ $# == 3 ]]; then
+  seeds=("$3")
 fi
 mkdir -p "$(dirname "$output")"
 mkdir "$output"
@@ -28,13 +28,17 @@ python_bin="$venv_dir/bin/python"
 train_cache="$venv_dir/train"
 "$python_bin" -m experiments.el2n.series --prefetch "$train_cache"
 export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
+input=(--cached-train "$train_cache")
+if [[ $size != full ]]; then
+  input+=(--limit "$size" --cohort-seed 2026)
+fi
 
 run_series() {
   local attempt=$1
   shift
   local seed method pair
   local methods
-  for seed in 42 43; do
+  for seed in "${seeds[@]}"; do
     methods=(random el2n)
     if [[ $seed == 43 ]]; then
       methods=(el2n random)
@@ -42,9 +46,9 @@ run_series() {
     pair="$output/$attempt/seed-$seed"
     for method in "${methods[@]}"; do
       "$python_bin" -m experiments.el2n.run --method "$method" --seed "$seed" \
-        --cached-train "$train_cache" "${cohort[@]}" "$@" --output "$pair/$method" || return $?
+        "${input[@]}" "$@" --output "$pair/$method" || return $?
     done
-    "$python_bin" -m experiments.el2n.series --pair "$pair" || return $?
+    "$python_bin" -m experiments.el2n.series --pair "$pair" --train-cache "$train_cache" || return $?
   done
 }
 
@@ -54,7 +58,7 @@ else
   status=$?
 fi
 if [[ $status == 75 ]]; then
-  echo "Retrying both pairs with batch size 8 after CUDA OOM" >&2
+  echo "Retrying seed(s) ${seeds[*]} with batch size 8 after CUDA OOM" >&2
   run_series batch-8 --batch-size 8
 else
   exit "$status"

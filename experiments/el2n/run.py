@@ -71,6 +71,10 @@ def subset_size(size, fraction):
     return k
 
 
+def input_ids_sha256(ids):
+    return hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
+
+
 def select(train, method, config, seed):
     ids = list(train["idx"])
     if len(set(ids)) != len(ids):
@@ -96,7 +100,7 @@ def select(train, method, config, seed):
         "fraction": config["fraction"], "selected_ids": selected,
         "selected_label_counts": dict(Counter(labels[idx] for idx in selected)),
         "input_label_counts": dict(Counter(labels.values())),
-        "input_ids_sha256": hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest(),
+        "input_ids_sha256": input_ids_sha256(ids),
         "score_s": scored - start, "select_s": finished - scored,
     }
     if method == "el2n":
