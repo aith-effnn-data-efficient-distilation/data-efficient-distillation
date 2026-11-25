@@ -11,7 +11,7 @@ from experiments.el2n.run import DEFAULT_CONFIG, cohort_positions, input_ids_sha
 FULL_TRAIN_SIZE = 67349
 
 
-def prefetch(train_path):
+def prefetch(train_path, validation_path=None):
     from datasets import load_dataset
     from huggingface_hub import snapshot_download
 
@@ -20,6 +20,10 @@ def prefetch(train_path):
     if len(train) != FULL_TRAIN_SIZE:
         raise ValueError(f"Expected {FULL_TRAIN_SIZE} train rows, got {len(train)}")
     train.save_to_disk(str(train_path))
+    if validation_path is not None:
+        validation = load_dataset(config["dataset"], config["subset"],
+                                  revision=config["dataset_revision"], split="validation")
+        validation.save_to_disk(str(validation_path))
     model = config["el2n"]
     snapshot_download(model["model"], revision=model["revision"],
                       allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt"])

@@ -75,7 +75,7 @@ def input_ids_sha256(ids):
     return hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
 
 
-def select(train, method, config, seed):
+def select(train, method, config, seed, *, device="cuda:0"):
     ids = list(train["idx"])
     if len(set(ids)) != len(ids):
         raise ValueError("Duplicate idx in train")
@@ -83,7 +83,7 @@ def select(train, method, config, seed):
     timings = {}
     start = perf_counter()
     if method == "el2n":
-        scores = score_train(train, config["el2n"], seed, timings=timings)
+        scores = score_train(train, config["el2n"], seed, device=device, timings=timings)
         scored = perf_counter()
         selected = top_ids(ids, scores, k)
     elif method == "random":
