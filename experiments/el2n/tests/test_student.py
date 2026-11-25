@@ -7,6 +7,32 @@ import unittest
 from unittest.mock import patch
 
 
+class StudyTest(unittest.TestCase):
+    def test_saved_selections_allow_all_training_steps(self):
+        from experiments.el2n.study import main
+
+        with TemporaryDirectory() as tmp:
+            pair = Path(tmp) / "pair"
+            output = Path(tmp) / "output"
+            for method in ("random", "el2n"):
+                selection = pair / method / "selection.json"
+                selection.parent.mkdir(parents=True)
+                selection.touch()
+            argv = ["study", "--mode", "supervised", "--output", str(output),
+                    "--seed", "42", "--selection-pair", str(pair)]
+            with (patch("sys.argv", argv), patch("experiments.el2n.study.prefetch"),
+                  patch("experiments.el2n.study.subprocess.run") as run,
+                  patch("experiments.el2n.study.summarize") as summarize):
+                main()
+            self.assertEqual(run.call_count, 2)
+            for method, call in zip(("random", "el2n"), run.call_args_list):
+                command = call.args[0]
+                self.assertEqual(command[command.index("--selection") + 1],
+                                 str(pair / method / "selection.json"))
+                self.assertNotIn("--max-steps", command)
+            summarize.assert_called_once_with(output)
+
+
 @unittest.skipUnless(all(find_spec(pkg) for pkg in ("torch", "transformers", "datasets")),
                      "Student training checks need the ML dependencies")
 class StudentTest(unittest.TestCase):
@@ -33,7 +59,7 @@ class StudentTest(unittest.TestCase):
         import torch
         from torch.nn import functional as F
 
-        from experiments.el2n.training import classification_metrics, loss_for, teacher_batch
+        from experiments.el2n.training import class_diagnostics, classification_metrics, loss_for, teacher_batch
 
         config = {"temperature": 2.0, "distillation_weight": 0.5}
         logits = torch.tensor([[0.1, 0.9], [0.5, 0.5]], requires_grad=True)
@@ -53,8 +79,12 @@ class StudentTest(unittest.TestCase):
         self.assertTrue(torch.isfinite(logits.grad).all())
         self.assertEqual(classification_metrics([0, 0, 1, 1], [0, 0, 0, 0]),
                          {"accuracy": 0.5, "macro_f1": 1 / 3})
+        self.assertEqual(class_diagnostics([0, 0, 1, 1], [0, 0, 0, 0]), {
+            "confusion_matrix": [[2, 0], [2, 0]],
+            "recall_by_label": {"0": 1.0, "1": 0.0},
+        })
 
-    def test_saved_pilot_uses_same_initial_state_for_both_methods(self):
+    def test_saved_selections_use_same_initial_state_for_both_methods(self):
         import random
 
         import numpy as np
@@ -87,7 +117,7 @@ class StudentTest(unittest.TestCase):
             base_model = ModernBertForMaskedLM(architecture)
             base_model.save_pretrained(source)
             config = {"model": str(source), "revision": "local", "student_layers": 1,
-                      "teacher_seed": 2026, "epochs": 1, "batch_size": 2, "max_length": 8,
+                      "teacher_seed": 2026, "epochs": 1, "batch_size": 1, "max_length": 8,
                       "learning_rate": 2e-5, "weight_decay": 0.01, "temperature": 2.0,
                       "distillation_weight": 0.5}
             student = load_model(config, device, student=True)
@@ -112,6 +142,7 @@ class StudentTest(unittest.TestCase):
                     verify_teacher(teacher, ids[::-1], dataset, config)
                 for mode in ("supervised", "distillation"):
                     pair = root / mode
+                    max_steps = None if mode == "supervised" else 1
                     reports = []
                     for method, selection in (("random", [10, 70]), ("el2n", [70, 10])):
                         selected = root / f"{method}.json"
@@ -130,18 +161,22 @@ class StudentTest(unittest.TestCase):
                             if device.type == "cuda":
                                 torch.rand(1, device=device)
                         args = SimpleNamespace(mode=mode, seed=43, method=method, output=output,
-                                               selection=selected, max_steps=1,
+                                               selection=selected, max_steps=max_steps,
                                                teacher=teacher if mode == "distillation" else None)
                         run_student(train, train, selection_config, config, device, args)
                         reports.append(json.loads((output / "metrics.json").read_text()))
                     self.assertEqual(reports[0]["first_batch"], reports[1]["first_batch"])
                     self.assertEqual(reports[0]["initial_weights_sha256"], reports[1]["initial_weights_sha256"])
-                    self.assertTrue(all(report["steps"] == 1 and report["validation_rows"] == 4
+                    expected_steps = 2 if max_steps is None else max_steps
+                    self.assertTrue(all(report["steps"] == expected_steps and report["validation_rows"] == 4
                                         for report in reports))
                     summarize(pair)
                     comparison = json.loads((pair / "comparison.json").read_text())
                     self.assertIsNone(comparison["T_el2n_over_random"])
                     self.assertEqual(comparison["delta_macro_f1"], 0.0)
+                    for method, report in zip(("random", "el2n"), reports):
+                        self.assertEqual(comparison[method]["confusion_matrix"], report["confusion_matrix"])
+                        self.assertEqual(comparison[method]["recall_by_label"], report["recall_by_label"])
                 pair = root / "inline"
                 for method in ("random", "el2n"):
                     output = pair / method
@@ -150,7 +185,7 @@ class StudentTest(unittest.TestCase):
                                            selection=None, max_steps=None, teacher=None)
                     run_student(train, train, selection_config, config, device, args)
                     report = json.loads((output / "metrics.json").read_text())
-                    self.assertEqual(report["steps"], 1)
+                    self.assertEqual(report["steps"], 2)
                     self.assertGreater(report["time"]["T_s"], 0)
                     self.assertGreaterEqual(report["time"]["T_s"], report["time"]["train_s"])
                 summarize(pair)
