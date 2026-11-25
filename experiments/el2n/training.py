@@ -132,6 +132,17 @@ def classification_metrics(labels, predictions):
     return {"accuracy": float(np.mean(labels == predictions)), "macro_f1": float(np.mean(f1))}
 
 
+def class_diagnostics(labels, predictions):
+    labels = np.asarray(labels, dtype=np.intp)
+    predictions = np.asarray(predictions, dtype=np.intp)
+    # Rows are gold labels and columns are predictions, in SST-2 label order (0, 1).
+    confusion = np.zeros((2, 2), dtype=int)
+    np.add.at(confusion, (labels, predictions), 1)
+    recall = {str(label): float(hits / total) if total else 0.0
+              for label, (hits, total) in enumerate(zip(confusion.diagonal(), confusion.sum(axis=1)))}
+    return {"confusion_matrix": confusion.tolist(), "recall_by_label": recall}
+
+
 @torch.inference_mode()
 def evaluate(model, rows, tokenizer, config, device, seed):
     model.eval()
@@ -142,7 +153,8 @@ def evaluate(model, rows, tokenizer, config, device, seed):
             raise ValueError("Non-finite validation logits")
         truth.extend(labels.tolist())
         predicted.extend(logits.argmax(dim=-1).tolist())
-    return classification_metrics(truth, predicted) | {"validation_rows": len(truth)}
+    return (classification_metrics(truth, predicted) | class_diagnostics(truth, predicted)
+            | {"validation_rows": len(truth)})
 
 
 def weights_sha256(model):

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from math import ceil
 import os
 from pathlib import Path
 import subprocess
@@ -15,7 +16,7 @@ def summarize(output):
     random, el2n = [json.loads((output / method / "metrics.json").read_text())
                     for method in ("random", "el2n")]
     for key in ("seed", "mode", "dataset", "config", "source_commit", "initial_weights_sha256",
-                "input_ids_sha256", "k", "validation_rows", "steps", "selection_source",
+                "input_ids_sha256", "k", "validation_rows", "steps", "max_steps", "selection_source",
                 "training_code_sha256", "teacher_checkpoint", "teacher_preparation_s"):
         if random[key] != el2n[key]:
             raise ValueError(f"Student pair differs in {key}")
@@ -27,6 +28,10 @@ def summarize(output):
             raise ValueError(f"Student pair differs in {key}")
     if random["first_batch"]["rng_sha256"] != el2n["first_batch"]["rng_sha256"]:
         raise ValueError("Student pair has different RNG states before the first forward pass")
+    full_steps = ceil(random["k"] / random["config"]["batch_size"]) * random["config"]["epochs"]
+    limit = random["max_steps"]
+    if random["steps"] != (full_steps if limit is None else min(full_steps, limit)):
+        raise ValueError("Student pair did not complete the expected number of steps")
     t_random, t_el2n = (report["time"]["T_s"] for report in (random, el2n))
     report = {
         "seed": random["seed"], "mode": random["mode"], "k": random["k"],
@@ -39,7 +44,8 @@ def summarize(output):
     }
     for result in (random, el2n):
         report[result["method"]] = {key: result[key] for key in
-                                   ("accuracy", "macro_f1", "loss", "steps", "time",
+                                   ("accuracy", "macro_f1", "confusion_matrix", "recall_by_label",
+                                    "loss", "steps", "time",
                                     "selected_label_counts", "hardware")}
     summary = json.dumps(report, indent=2, allow_nan=False) + "\n"
     pending = output / "comparison.tmp"
@@ -64,10 +70,8 @@ def main():
     else:
         if args.seed is None or (args.mode == "distillation") != (args.teacher is not None):
             parser.error("Student training needs a seed, and distillation needs a teacher")
-        if (args.selection_pair is None) != (args.max_steps is None) or (
-            args.max_steps is not None and args.max_steps < 1
-        ):
-            parser.error("A pilot needs --selection-pair and a positive --max-steps")
+        if args.max_steps is not None and (args.selection_pair is None or args.max_steps < 1):
+            parser.error("--max-steps requires --selection-pair and must be positive")
         if args.selection_pair and any(not (args.selection_pair / method / "selection.json").is_file()
                                        for method in ("random", "el2n")):
             parser.error("Missing selection.json for one or both methods")
@@ -95,8 +99,9 @@ def main():
         for method in methods:
             variant = ["--method", method, "--output", str(args.output / method)]
             if args.selection_pair:
-                variant += ["--selection", str(args.selection_pair / method / "selection.json"),
-                            "--max-steps", str(args.max_steps)]
+                variant += ["--selection", str(args.selection_pair / method / "selection.json")]
+            if args.max_steps is not None:
+                variant += ["--max-steps", str(args.max_steps)]
             subprocess.run(command + variant, env=env, check=True)
         summarize(args.output)
 
