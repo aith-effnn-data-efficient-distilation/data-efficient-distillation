@@ -1,0 +1,100 @@
+{
+  "status": "ok",
+  "stage": "complete",
+  "config": {
+    "python": "3.13",
+    "visible_device": "0",
+    "device": "cuda:0",
+    "expected_gpu": "Tesla T4",
+    "dataset": "nyu-mll/glue",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "subset": "sst2",
+    "model": "answerdotai/ModernBERT-base",
+    "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "train_file": "sst2/train-00000-of-00001.parquet",
+    "expected_train_size": 67349,
+    "limit": null,
+    "text_column": "sentence",
+    "label_column": "label",
+    "seed": 42,
+    "max_length": 128,
+    "num_labels": 2,
+    "dtype": "float32",
+    "attention": "sdpa",
+    "learning_rate": 2e-05,
+    "epochs": 5,
+    "batch_size": 16,
+    "fraction": 0.1,
+    "weight_decay": 0.01
+  },
+  "scope": "full",
+  "runner_sha256": "6399b8e4e2121b80a1c13b7d3a264230e9768ae9bd2c13a3ceced1a01eb4a84d",
+  "gpu": "Tesla T4",
+  "cuda": "13.0",
+  "gpu_bytes": 15636037632,
+  "nvidia_smi": [
+    "Tesla T4, 580.178.04, 15360 MiB",
+    "Tesla T4, 580.178.04, 15360 MiB"
+  ],
+  "lock_sha256": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+  "download_s": 5.475846765999961,
+  "prep_s": 6.074065738999991,
+  "epoch_stats": [
+    {
+      "epoch": 1,
+      "rows": 67349,
+      "batches": 4210,
+      "last_batch": 5,
+      "elapsed_s": 747.740438385
+    },
+    {
+      "epoch": 2,
+      "rows": 67349,
+      "batches": 4210,
+      "last_batch": 5,
+      "elapsed_s": 748.4131171880001
+    },
+    {
+      "epoch": 3,
+      "rows": 67349,
+      "batches": 4210,
+      "last_batch": 5,
+      "elapsed_s": 749.095010256
+    },
+    {
+      "epoch": 4,
+      "rows": 67349,
+      "batches": 4210,
+      "last_batch": 5,
+      "elapsed_s": 749.7480945770003
+    },
+    {
+      "epoch": 5,
+      "rows": 67349,
+      "batches": 4210,
+      "last_batch": 5,
+      "elapsed_s": 746.0024816579999
+    }
+  ],
+  "epoch": 5,
+  "batch": 4210,
+  "score_s": 3741.68007845,
+  "steady_step_s": 0.17770467929189446,
+  "peak_gpu_reserved_bytes": 3688890368,
+  "select_s": 0.36773745699974825,
+  "selection_total_s": 3748.121881646,
+  "boundary_score": 0,
+  "boundary_selected": 4099,
+  "boundary_total": 64714,
+  "rows": 67349,
+  "selected": 6734,
+  "never_learned": 159,
+  "score_distribution": {
+    "0": 64714,
+    "1": 2313,
+    "2": 163,
+    "5": 159
+  },
+  "install_s": 254.27777814599997,
+  "elapsed_s": 4015.642185724
+}
