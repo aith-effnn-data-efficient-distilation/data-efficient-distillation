@@ -29,19 +29,24 @@ def prefetch(train_path, validation_path=None):
                       allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt"])
 
 
-def summarize_pair(path, train=None):
+def load_selection_pair(path):
     random, el2n = [json.loads((path / method / "selection.json").read_text())
                     for method in ("random", "el2n")]
-    for key in ("seed", "train_size", "k", "config", "limit", "cohort_seed", "source_commit", "source_sha256",
-                "input_ids_sha256", "input_label_counts"):
+    for key in ("seed", "train_size", "k", "fraction", "config", "limit", "cohort_seed",
+                "source_commit", "source_sha256", "input_ids_sha256", "input_label_counts"):
         if random[key] != el2n[key]:
             raise ValueError(f"Pair differs in {key}: {path}")
     for method, result in zip(("random", "el2n"), (random, el2n)):
         ids = result["selected_ids"]
         if result["method"] != method or result["split"] != "train":
             raise ValueError(f"Unexpected method or split in {path / method}")
-        if len(ids) != result["k"] or len(set(ids)) != result["k"]:
-            raise ValueError(f"Invalid selection size or duplicate IDs in {path / method}")
+        if len(ids) != result["k"] or any(type(idx) is not int for idx in ids) or len(set(ids)) != result["k"]:
+            raise ValueError(f"Invalid selection size, non-integer IDs or duplicate IDs in {path / method}")
+    return random, el2n
+
+
+def summarize_pair(path, train=None):
+    random, el2n = load_selection_pair(path)
     if train is not None:
         positions = cohort_positions(len(train), el2n["limit"], el2n["cohort_seed"])
         if positions is not None:

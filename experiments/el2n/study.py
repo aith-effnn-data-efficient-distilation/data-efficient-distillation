@@ -9,7 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from experiments.el2n.series import prefetch
+from experiments.el2n.series import FULL_TRAIN_SIZE, load_selection_pair, prefetch
 
 
 def summarize(output):
@@ -72,9 +72,14 @@ def main():
             parser.error("Student training needs a seed, and distillation needs a teacher")
         if args.max_steps is not None and (args.selection_pair is None or args.max_steps < 1):
             parser.error("--max-steps requires --selection-pair and must be positive")
-        if args.selection_pair and any(not (args.selection_pair / method / "selection.json").is_file()
-                                       for method in ("random", "el2n")):
-            parser.error("Missing selection.json for one or both methods")
+        if args.selection_pair:
+            try:
+                selection, _ = load_selection_pair(args.selection_pair)
+            except (OSError, ValueError, KeyError) as error:
+                parser.error(f"Invalid selection pair: {error}")
+            if (selection["seed"] != args.seed or selection["train_size"] != FULL_TRAIN_SIZE
+                    or selection["limit"] is not None or selection["cohort_seed"] is not None):
+                parser.error("--selection-pair must contain full-train selections for --seed")
         if args.teacher and not (args.teacher / "teacher.json").is_file():
             parser.error("Missing teacher.json")
     if args.output.exists():
