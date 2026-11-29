@@ -194,6 +194,18 @@ class StudentTest(unittest.TestCase):
                     for method, report in zip(("random", "el2n"), reports):
                         self.assertEqual(comparison[method]["confusion_matrix"], report["confusion_matrix"])
                         self.assertEqual(comparison[method]["recall_by_label"], report["recall_by_label"])
+                    if mode == "supervised":
+                        output = pair / "matched-random"
+                        output.mkdir()
+                        args = SimpleNamespace(mode=mode, seed=43, method="matched-random", output=output,
+                                               selection=root / "el2n.json", max_steps=None, teacher=None)
+                        run_student(train, train, selection_config, config, device, args)
+                        summarize(pair)
+                        comparison = json.loads((pair / "comparison.json").read_text())
+                        self.assertEqual(comparison["matched-random"]["selected_label_counts"], {"0": 2, "1": 0})
+                        self.assertEqual(comparison["delta_macro_f1_vs_matched_random"], 0.0)
+                        control_selection = json.loads((output / "selection.json").read_text())
+                        self.assertEqual(set(control_selection["selected_ids"]), {10, 70})
                 pair = root / "inline"
                 for method in ("random", "el2n"):
                     output = pair / method

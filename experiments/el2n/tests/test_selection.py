@@ -67,6 +67,20 @@ class SelectionTest(unittest.TestCase):
                     self.assertEqual(report["k"], 1)
         self.assertEqual(len(hashes), 1)
 
+    def test_class_matched_random_follows_reference_quotas(self):
+        for quotas in ({1: 1, 0: 1}, {0: 2}):
+            rng = np.random.default_rng(42)
+            expected = []
+            for label, ids in ((0, [12, 4, 25]), (1, [81, 53])):
+                if label in quotas:
+                    expected.extend(rng.choice(ids, size=quotas[label], replace=False).tolist())
+            report = select(self.train, "matched-random", self.config, 42, matched_counts=quotas)
+            self.assertEqual(report["selected_label_counts"], quotas)
+            self.assertEqual(report["selected_ids"], expected)
+            self.assertEqual(len(set(report["selected_ids"])), report["k"])
+        with self.assertRaisesRegex(ValueError, "selection budget"):
+            select(self.train, "matched-random", self.config, 42, matched_counts={0: 1})
+
     def test_score_report_keeps_old_fields_and_class_diagnostics(self):
         scores = {81: 0.2, 12: 0.5, 53: 1.1, 4: 0.1, 25: 0.5}
         with patch("experiments.el2n.run.score_train", return_value=scores):
