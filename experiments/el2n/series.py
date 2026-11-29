@@ -80,7 +80,7 @@ def summarize_pair(path, train=None):
     for result in (random, el2n):
         report[result["method"]] = {
             key: result[key] for key in ("selected_label_counts", "score_s", "select_s",
-                                         "score_timing", "score_by_label") if key in result
+                                         "score_timing", "score_by_label", "proxy_runs") if key in result
         }
     summary = json.dumps(report, indent=2) + "\n"
     pending = path / "pair.tmp"

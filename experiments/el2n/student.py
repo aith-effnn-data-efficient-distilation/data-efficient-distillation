@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from experiments.el2n.run import (DEFAULT_CONFIG, input_ids_sha256, select, source_commit,
-                                  source_sha256, subset_size)
+                                  source_sha256, subset_size, validate_proxy_seeds)
 from experiments.el2n.series import FULL_TRAIN_SIZE
 from experiments.el2n.training import (boundary, evaluate, load_model, load_tokenizer, reset_rng,
                                        teacher_predictions, tokenize, train_model, weights_sha256)
@@ -207,6 +207,8 @@ def run_student(train, validation, selection_config, config, device, args):
             "T_s": finished - started if args.selection is None else None,
         },
     }
+    if "proxy_runs" in selection:
+        report["proxy_runs"] = selection["proxy_runs"]
     write_json(args.output / "selection.json", selection)
     write_json(args.output / "metrics.json", report)
     print(json.dumps(report, indent=2), flush=True)
@@ -223,11 +225,12 @@ def main():
     parser.add_argument("--method", choices=["random", "el2n", "matched-random"])
     parser.add_argument("--selection", type=Path)
     parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--proxy-seeds", type=int, nargs="+")
     parser.add_argument("--teacher", type=Path)
     args = parser.parse_args()
     if args.mode == "teacher":
         if any(x is not None for x in (args.validation, args.seed, args.method, args.selection,
-                                      args.max_steps, args.teacher)):
+                                      args.max_steps, args.teacher, args.proxy_seeds)):
             parser.error("Teacher training uses only the full train")
     else:
         if args.seed is None or args.method is None or args.validation is None:
@@ -238,6 +241,13 @@ def main():
             parser.error("--max-steps requires saved selections and must be positive")
         if args.method == "matched-random" and args.selection is None:
             parser.error("matched-random requires the saved EL2N selection")
+        if args.proxy_seeds is not None:
+            if args.method != "el2n" or args.selection is not None:
+                parser.error("--proxy-seeds requires inline EL2N selection")
+            try:
+                validate_proxy_seeds(args.proxy_seeds)
+            except ValueError as error:
+                parser.error(str(error))
     device = torch.device(args.device)
     if device.type == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable")
@@ -246,6 +256,8 @@ def main():
 
     config = json.loads(TRAIN_CONFIG.read_text())
     selection_config = json.loads(DEFAULT_CONFIG.read_text())
+    if args.proxy_seeds is not None:
+        selection_config["el2n"]["proxy_seeds"] = args.proxy_seeds
     train = load_from_disk(str(args.train))
     args.output.mkdir(parents=True, exist_ok=False)
     if args.mode == "teacher":

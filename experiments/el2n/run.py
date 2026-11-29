@@ -75,6 +75,31 @@ def input_ids_sha256(ids):
     return hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
 
 
+def validate_proxy_seeds(seeds):
+    if (not isinstance(seeds, list) or len(seeds) < 2
+            or any(type(seed) is not int or not 0 <= seed <= np.iinfo(np.uint32).max for seed in seeds)
+            or len(set(seeds)) != len(seeds)):
+        raise ValueError("An EL2N ensemble requires at least two distinct unsigned 32-bit proxy seeds")
+
+
+def score_ensemble(train, ids, config, device, timings):
+    seeds = config["proxy_seeds"]
+    validate_proxy_seeds(seeds)
+    expected_ids = set(ids)
+    total = np.zeros(len(ids))
+    runs = []
+    for seed in seeds:
+        timing = {}
+        scores = score_train(train, config, seed, device=device, timings=timing)
+        if scores.keys() != expected_ids or not all(np.isfinite(score) for score in scores.values()):
+            raise ValueError(f"Invalid EL2N scores for proxy seed {seed}")
+        total += np.fromiter((scores[idx] for idx in ids), dtype=float, count=len(ids))
+        runs.append({"seed": seed, **timing})
+        for stage, elapsed in timing.items():
+            timings[stage] = timings.get(stage, 0) + elapsed
+    return dict(zip(ids, total / len(seeds))), runs
+
+
 def select(train, method, config, seed, *, device="cuda:0", matched_counts=None):
     ids = list(train["idx"])
     if len(set(ids)) != len(ids):
@@ -83,7 +108,12 @@ def select(train, method, config, seed, *, device="cuda:0", matched_counts=None)
     timings = {}
     start = perf_counter()
     if method == "el2n":
-        scores = score_train(train, config["el2n"], seed, device=device, timings=timings)
+        proxy = config["el2n"]
+        proxy_runs = None
+        if "proxy_seeds" in proxy:
+            scores, proxy_runs = score_ensemble(train, ids, proxy, device, timings)
+        else:
+            scores = score_train(train, proxy, seed, device=device, timings=timings)
         scored = perf_counter()
         selected = top_ids(ids, scores, k)
     elif method == "random":
@@ -115,6 +145,8 @@ def select(train, method, config, seed, *, device="cuda:0", matched_counts=None)
     }
     if method == "el2n":
         report.update(score_timing=timings, score_by_label=score_diagnostics(ids, labels, scores))
+        if proxy_runs is not None:
+            report["proxy_runs"] = proxy_runs
     return report
 
 

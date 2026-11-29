@@ -9,6 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from experiments.el2n.run import validate_proxy_seeds
 from experiments.el2n.series import FULL_TRAIN_SIZE, load_selection_pair, prefetch
 
 
@@ -63,6 +64,8 @@ def summarize(output):
                                    ("accuracy", "macro_f1", "confusion_matrix", "recall_by_label",
                                     "loss", "steps", "time",
                                     "selected_label_counts", "hardware")}
+    if "proxy_runs" in el2n:
+        report["el2n"]["proxy_runs"] = el2n["proxy_runs"]
     summary = json.dumps(report, indent=2, allow_nan=False) + "\n"
     pending = output / "comparison.tmp"
     pending.write_text(summary, encoding="utf-8")
@@ -77,10 +80,18 @@ def main():
     parser.add_argument("--seed", type=int, choices=[42, 43])
     parser.add_argument("--selection-pair", type=Path, help="Directory with random/ and el2n/ selection reports")
     parser.add_argument("--max-steps", type=int, help="Student pilot step limit")
+    parser.add_argument("--proxy-seeds", type=int, nargs="+", help="Average EL2N scores over these proxy seeds")
     parser.add_argument("--matched-random", action="store_true", help="Add a random control with EL2N class counts")
     parser.add_argument("--teacher", type=Path, help="Teacher output directory")
     args = parser.parse_args()
     teacher_run = args.mode == "teacher"
+    if args.proxy_seeds is not None:
+        if teacher_run or args.selection_pair is not None:
+            parser.error("--proxy-seeds requires inline EL2N selection")
+        try:
+            validate_proxy_seeds(args.proxy_seeds)
+        except ValueError as error:
+            parser.error(str(error))
     if args.matched_random and (args.mode != "supervised" or args.selection_pair is None or args.max_steps is not None):
         parser.error("--matched-random requires full supervised training and --selection-pair")
     if teacher_run:
@@ -129,6 +140,8 @@ def main():
                 variant += ["--selection", str(args.selection_pair / source / "selection.json")]
             if args.max_steps is not None:
                 variant += ["--max-steps", str(args.max_steps)]
+            if method == "el2n" and args.proxy_seeds is not None:
+                variant += ["--proxy-seeds", *map(str, args.proxy_seeds)]
             subprocess.run(command + variant, env=env, check=True)
         summarize(args.output)
 
