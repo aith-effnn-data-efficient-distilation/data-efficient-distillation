@@ -1,5 +1,7 @@
 import json
+from contextlib import redirect_stderr
 from importlib.util import find_spec
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -14,13 +16,28 @@ class StudyTest(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             pair = Path(tmp) / "pair"
             output = Path(tmp) / "output"
+            report = {"seed": 42, "split": "train", "train_size": 4, "k": 2, "fraction": 0.5,
+                      "config": {"fraction": 0.5}, "limit": None, "cohort_seed": None,
+                      "source_commit": "original", "source_sha256": "selector", "input_ids_sha256": "train",
+                      "input_label_counts": {"0": 2, "1": 2}, "selected_ids": [0, 2]}
             for method in ("random", "el2n"):
                 selection = pair / method / "selection.json"
                 selection.parent.mkdir(parents=True)
-                selection.touch()
+                selection.write_text(json.dumps(report | {"method": method}), encoding="utf-8")
             argv = ["study", "--mode", "supervised", "--output", str(output),
                     "--seed", "42", "--selection-pair", str(pair)]
-            with (patch("sys.argv", argv), patch("experiments.el2n.study.prefetch"),
+            el2n_report = pair / "el2n" / "selection.json"
+            el2n_report.write_text(json.dumps(report | {"method": "el2n", "source_commit": "other"}),
+                                   encoding="utf-8")
+            with (patch("sys.argv", argv), patch("experiments.el2n.study.prefetch") as prefetch,
+                  redirect_stderr(StringIO()) as stderr, self.assertRaises(SystemExit) as error):
+                main()
+            self.assertEqual(error.exception.code, 2)
+            self.assertIn("Pair differs in source_commit", stderr.getvalue())
+            prefetch.assert_not_called()
+            el2n_report.write_text(json.dumps(report | {"method": "el2n"}), encoding="utf-8")
+            with (patch("sys.argv", argv), patch("experiments.el2n.study.FULL_TRAIN_SIZE", report["train_size"]),
+                  patch("experiments.el2n.study.prefetch"),
                   patch("experiments.el2n.study.subprocess.run") as run,
                   patch("experiments.el2n.study.summarize") as summarize):
                 main()
