@@ -149,6 +149,13 @@ def run_student(train, validation, selection_config, config, device, args):
                          limit=None, cohort_seed=None)
     else:
         selection = json.loads(args.selection.read_text())
+        if args.method == "matched-random":
+            reference = selected_positions(train_ids, selection, selection_config, "el2n", args.seed, saved=True)
+            labels = list(train["label"])
+            matched_counts = Counter(labels[pos] for pos in reference)
+            selection = select(train, args.method, selection_config, args.seed, matched_counts=matched_counts)
+            selection.update(config=selection_config, source_commit=source_commit(), source_sha256=source_sha256(),
+                             limit=None, cohort_seed=None, reference_sha256=file_sha256(args.selection))
     selected = boundary(device)
     positions = selected_positions(train_ids, selection, selection_config, args.method, args.seed,
                                    saved=args.selection is not None)
@@ -213,7 +220,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--seed", type=int, choices=[42, 43])
-    parser.add_argument("--method", choices=["random", "el2n"])
+    parser.add_argument("--method", choices=["random", "el2n", "matched-random"])
     parser.add_argument("--selection", type=Path)
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--teacher", type=Path)
@@ -229,6 +236,8 @@ def main():
             parser.error("--teacher is required for distillation only")
         if args.max_steps is not None and (args.max_steps < 1 or args.selection is None):
             parser.error("--max-steps requires saved selections and must be positive")
+        if args.method == "matched-random" and args.selection is None:
+            parser.error("matched-random requires the saved EL2N selection")
     device = torch.device(args.device)
     if device.type == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable")

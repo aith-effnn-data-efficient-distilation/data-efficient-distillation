@@ -75,7 +75,7 @@ def input_ids_sha256(ids):
     return hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
 
 
-def select(train, method, config, seed, *, device="cuda:0"):
+def select(train, method, config, seed, *, device="cuda:0", matched_counts=None):
     ids = list(train["idx"])
     if len(set(ids)) != len(ids):
         raise ValueError("Duplicate idx in train")
@@ -89,6 +89,16 @@ def select(train, method, config, seed, *, device="cuda:0"):
     elif method == "random":
         scored = start
         selected = np.random.default_rng(seed).choice(ids, size=k, replace=False).tolist()
+    elif method == "matched-random":
+        if matched_counts is None or sum(matched_counts.values()) != k:
+            raise ValueError("Matched class counts must sum to the selection budget")
+        scored = start
+        rng = np.random.default_rng(seed)
+        train_ids = np.asarray(ids)
+        labels = np.asarray(train["label"])
+        selected = []
+        for label, count in sorted(matched_counts.items()):
+            selected.extend(rng.choice(train_ids[labels == label], size=count, replace=False).tolist())
     else:
         raise ValueError(f"Unknown method: {method}")
     finished = perf_counter()

@@ -12,22 +12,32 @@ from tempfile import TemporaryDirectory
 from experiments.el2n.series import FULL_TRAIN_SIZE, load_selection_pair, prefetch
 
 
-def summarize(output):
-    random, el2n = [json.loads((output / method / "metrics.json").read_text())
-                    for method in ("random", "el2n")]
+def check_student_pair(baseline, result):
     for key in ("seed", "mode", "dataset", "config", "source_commit", "initial_weights_sha256",
                 "input_ids_sha256", "k", "validation_rows", "steps", "max_steps", "selection_source",
                 "training_code_sha256", "teacher_checkpoint", "teacher_preparation_s"):
-        if random[key] != el2n[key]:
+        if baseline[key] != result[key]:
             raise ValueError(f"Student pair differs in {key}")
-    for method, result in zip(("random", "el2n"), (random, el2n)):
+    for key in ("device", "gpu", "gpu_memory_bytes", "torch", "cuda"):
+        if baseline["hardware"].get(key) != result["hardware"].get(key):
+            raise ValueError(f"Student pair differs in {key}")
+    if baseline["first_batch"]["rng_sha256"] != result["first_batch"]["rng_sha256"]:
+        raise ValueError("Student pair has different RNG states before the first forward pass")
+
+
+def summarize(output):
+    methods = ["random", "el2n"]
+    if (output / "matched-random").is_dir():
+        methods.append("matched-random")
+    results = {}
+    for method in methods:
+        result = json.loads((output / method / "metrics.json").read_text())
         if result["method"] != method:
             raise ValueError(f"Unexpected method in {method}/metrics.json")
-    for key in ("device", "gpu", "gpu_memory_bytes", "torch", "cuda"):
-        if random["hardware"].get(key) != el2n["hardware"].get(key):
-            raise ValueError(f"Student pair differs in {key}")
-    if random["first_batch"]["rng_sha256"] != el2n["first_batch"]["rng_sha256"]:
-        raise ValueError("Student pair has different RNG states before the first forward pass")
+        results[method] = result
+    random, el2n = results["random"], results["el2n"]
+    for method in methods[1:]:
+        check_student_pair(random, results[method])
     full_steps = ceil(random["k"] / random["config"]["batch_size"]) * random["config"]["epochs"]
     limit = random["max_steps"]
     if random["steps"] != (full_steps if limit is None else min(full_steps, limit)):
@@ -42,7 +52,13 @@ def summarize(output):
         "delta_macro_f1": el2n["macro_f1"] - random["macro_f1"],
         "T_el2n_over_random": t_el2n / t_random if t_random is not None else None,
     }
-    for result in (random, el2n):
+    if "matched-random" in results:
+        control = results["matched-random"]
+        if control["selected_label_counts"] != el2n["selected_label_counts"]:
+            raise ValueError("Matched random class counts differ from EL2N")
+        report["delta_accuracy_vs_matched_random"] = el2n["accuracy"] - control["accuracy"]
+        report["delta_macro_f1_vs_matched_random"] = el2n["macro_f1"] - control["macro_f1"]
+    for result in results.values():
         report[result["method"]] = {key: result[key] for key in
                                    ("accuracy", "macro_f1", "confusion_matrix", "recall_by_label",
                                     "loss", "steps", "time",
@@ -61,9 +77,12 @@ def main():
     parser.add_argument("--seed", type=int, choices=[42, 43])
     parser.add_argument("--selection-pair", type=Path, help="Directory with random/ and el2n/ selection reports")
     parser.add_argument("--max-steps", type=int, help="Student pilot step limit")
+    parser.add_argument("--matched-random", action="store_true", help="Add a random control with EL2N class counts")
     parser.add_argument("--teacher", type=Path, help="Teacher output directory")
     args = parser.parse_args()
     teacher_run = args.mode == "teacher"
+    if args.matched_random and (args.mode != "supervised" or args.selection_pair is None or args.max_steps is not None):
+        parser.error("--matched-random requires full supervised training and --selection-pair")
     if teacher_run:
         if any(x is not None for x in (args.seed, args.selection_pair, args.max_steps, args.teacher)):
             parser.error("Teacher training uses only the full train")
@@ -101,10 +120,13 @@ def main():
         if args.teacher:
             command += ["--teacher", str(args.teacher)]
         methods = ("random", "el2n") if args.seed == 42 else ("el2n", "random")
+        if args.matched_random:
+            methods += ("matched-random",)
         for method in methods:
             variant = ["--method", method, "--output", str(args.output / method)]
             if args.selection_pair:
-                variant += ["--selection", str(args.selection_pair / method / "selection.json")]
+                source = "el2n" if method == "matched-random" else method
+                variant += ["--selection", str(args.selection_pair / source / "selection.json")]
             if args.max_steps is not None:
                 variant += ["--max-steps", str(args.max_steps)]
             subprocess.run(command + variant, env=env, check=True)
