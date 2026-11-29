@@ -2,6 +2,7 @@ from importlib.util import find_spec
 from tempfile import TemporaryDirectory
 import unittest
 
+from experiments.el2n.run import select
 from experiments.el2n.scoring import score_train
 
 
@@ -24,7 +25,7 @@ class ProxyTest(unittest.TestCase):
             tokenizer.save_pretrained(tmp)
             model_config = ModernBertConfig(
                 vocab_size=len(vocab), hidden_size=16, intermediate_size=32,
-                num_hidden_layers=1, num_attention_heads=2, pad_token_id=0,
+                num_hidden_layers=2, num_attention_heads=2, pad_token_id=0,
                 bos_token_id=4, cls_token_id=4, eos_token_id=5, sep_token_id=5,
             )
             ModernBertForSequenceClassification(model_config).save_pretrained(tmp)
@@ -40,3 +41,8 @@ class ProxyTest(unittest.TestCase):
             self.assertTrue(all(duration >= 0 for duration in timings.values()))
             # Same input with opposite gold labels gives complementary binary errors.
             self.assertAlmostEqual(scores[91] + scores[32], 2**0.5, places=5)
+            ensemble = {"fraction": 0.5, "el2n": config | {"proxy_seeds": [42, 43]}}
+            report = select(train, "el2n", ensemble, 99, device="cpu")
+            self.assertEqual([run["seed"] for run in report["proxy_runs"]], [42, 43])
+            self.assertEqual(len(report["selected_ids"]), 1)
+            self.assertIn(report["selected_ids"][0], ids)

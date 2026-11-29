@@ -10,6 +10,21 @@ from unittest.mock import patch
 
 
 class StudyTest(unittest.TestCase):
+    def test_proxy_seeds_apply_only_to_inline_el2n(self):
+        from experiments.el2n.study import main
+
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp) / "output"
+            argv = ["study", "--mode", "supervised", "--output", str(output),
+                    "--seed", "42", "--proxy-seeds", "42", "43", "44"]
+            with (patch("sys.argv", argv), patch("experiments.el2n.study.prefetch"),
+                  patch("experiments.el2n.study.subprocess.run") as run,
+                  patch("experiments.el2n.study.summarize")):
+                main()
+            random, el2n = (call.args[0] for call in run.call_args_list)
+            self.assertNotIn("--proxy-seeds", random)
+            self.assertEqual(el2n[el2n.index("--proxy-seeds") + 1:], ["42", "43", "44"])
+
     def test_saved_selections_allow_all_training_steps(self):
         from experiments.el2n.study import main
 

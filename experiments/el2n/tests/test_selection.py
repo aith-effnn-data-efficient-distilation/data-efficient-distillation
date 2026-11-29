@@ -81,6 +81,31 @@ class SelectionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "selection budget"):
             select(self.train, "matched-random", self.config, 42, matched_counts={0: 1})
 
+    def test_ensemble_averages_scores_by_original_id(self):
+        ids = self.train["idx"]
+        by_seed = {
+            42: dict(zip(ids, [1.2, 0, 0.25, 0.12, 0])),
+            43: dict(zip(reversed(ids), [0, 0.12, 0.25, 0.9, 0])),
+            44: dict(zip(ids, [0, 0, 0.25, 0.12, 0.5])),
+        }
+        config = self.config | {"el2n": {"proxy_seeds": list(by_seed)}}
+
+        def score(train, proxy, seed, *, device, timings):
+            timings["proxy_train_s"] = 2.0
+            return by_seed[seed]
+
+        with patch("experiments.el2n.run.score_train", side_effect=score) as mocked_score:
+            result = select(self.train, "el2n", config, 99)
+            self.assertEqual([call.args[2] for call in mocked_score.call_args_list], [42, 43, 44])
+            self.assertEqual(result["selected_ids"], [81, 12])
+            self.assertEqual(result["score_timing"]["proxy_train_s"], 6.0)
+            self.assertEqual([run["seed"] for run in result["proxy_runs"]], [42, 43, 44])
+            by_seed[43].pop(12)
+            with self.assertRaisesRegex(ValueError, "proxy seed 43"):
+                select(self.train, "el2n", config, 99)
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            select(self.train, "el2n", self.config | {"el2n": {"proxy_seeds": [42, 42]}}, 99)
+
     def test_score_report_keeps_old_fields_and_class_diagnostics(self):
         scores = {81: 0.2, 12: 0.5, 53: 1.1, 4: 0.1, 25: 0.5}
         with patch("experiments.el2n.run.score_train", return_value=scores):
