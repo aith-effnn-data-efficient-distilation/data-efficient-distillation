@@ -1,3 +1,4 @@
+import errno
 import hashlib
 import json
 from pathlib import Path
@@ -39,9 +40,12 @@ class ForgettingNotebookOutputTests(unittest.TestCase):
                     }))
                     original["777-random.json"] = b'{"experiment":"independent-baseline","seed":777,"arm":"random"}'
                     (output / "777-random.json").write_bytes(original["777-random.json"])
-                bootstrap = notebook_cells(notebook)["run"].replace(
+                cells = notebook_cells(notebook)
+                bootstrap = cells["run"].replace(
                     'Path("/kaggle/working")', f"Path({tmp!r})")
-                scope = dict(CONFIG={"visible_device": "0", "python": "3.13", "pair_seeds": [51, 52]}, LOCK_TEXT="locked", RUNNER="")
+                scope = dict(LOCK_TEXT="locked", RUNNER="")
+                exec(cells["config"], scope)
+                scope["CONFIG"]["pair_seeds"] = [51, 52]
                 with patch("platform.system", return_value="test"), self.assertRaisesRegex(RuntimeError, "Expected Linux"):
                     exec(bootstrap, scope)
                 result = json.loads((output / "run.json").read_text())
@@ -63,6 +67,49 @@ class ForgettingNotebookOutputTests(unittest.TestCase):
             report = json.loads((output / "run.json").read_text())
             self.assertEqual((report["status"], report["stage"]), ("failed", "preflight"))
             self.assertEqual(json.loads(foreign.read_text())["experiment"], "elsewhere")
+
+    def test_legacy_metrics_collision_preserves_unowned_file(self):
+        cells = notebook_cells("kaggle-forgetting-quality.ipynb")
+        scope = dict(LOCK_TEXT="locked", RUNNER="")
+        exec(cells["config"], scope)
+        archived = ROOT / "results/forgetting-score/paired-validation"
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            previous = (archived / "run.json").read_bytes()
+            (output / "run.json").write_bytes(previous)
+            pair = json.loads(previous)["pairs"][0]
+            notes = json.dumps(dict(seed=pair["seed"], arm="random", **pair["random"],
+                                    analyst_notes="independent comparison")).encode()
+            target = output / "42-random.json"
+            target.write_bytes(notes)
+            with self.assertRaisesRegex(FileExistsError, target.name):
+                exec(cells["run"].replace('Path("/kaggle/working")', f"Path({tmp!r})"), scope)
+            self.assertEqual(target.read_bytes(), notes)
+
+    def test_prediction_publish_retries_after_disk_full_and_preserves_existing_file(self):
+        cells = notebook_cells("kaggle-forgetting-quality.ipynb")
+        scope = {"__name__": "test"}
+        exec(cells["forgetting-runner"], scope)
+        exec(scope["RUNNER"], scope)
+        write_text = Path.write_text
+
+        def disk_full(path, text, **kwargs):
+            write_text(path, text[:5], **kwargs)
+            raise OSError(errno.ENOSPC, "disk full")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "42-random.json"
+            prediction = {"predictions": [0, 1]}
+            with patch.object(Path, "write_text", disk_full), self.assertRaises(OSError) as error:
+                scope["dump"](target, prediction, exclusive=True)
+            self.assertEqual(error.exception.errno, errno.ENOSPC)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+            scope["dump"](target, prediction, exclusive=True)
+            before = target.read_bytes()
+            self.assertEqual(json.loads(before), prediction)
+            with self.assertRaises(FileExistsError):
+                scope["dump"](target, {"other": True}, exclusive=True)
+            self.assertEqual(target.read_bytes(), before)
 
     def test_quality_runner_checks_exported_id_bytes_before_training(self):
         cells = notebook_cells("kaggle-forgetting-quality.ipynb")
