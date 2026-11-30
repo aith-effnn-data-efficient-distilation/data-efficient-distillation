@@ -55,6 +55,52 @@ class ForgettingNotebookOutputTests(unittest.TestCase):
                 for name in all_files - stale:
                     self.assertEqual((output / name).read_bytes(), original[name])
 
+    def test_cleanup_failure_replaces_previous_success(self):
+        src = notebook_cells("kaggle-forgetting-quality.ipynb")["run"]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            report = out / "run.json"
+            report.write_text('{"status":"ok","stage":"complete"}')
+            owned = out / "42-random.json"
+            owned.write_text('{"experiment":"sst2-forgetting-quality","seed":42,"arm":"random"}')
+            scope = dict(CONFIG={"visible_device": "0", "pair_seeds": [42]}, LOCK_TEXT="locked", RUNNER="")
+            unlink = Path.unlink
+
+            def deny_cleanup(path, *args, **kwargs):
+                if path == owned:
+                    current = json.loads(report.read_text())
+                    self.assertEqual((current["status"], current["stage"]), ("running", "cleanup"))
+                    raise PermissionError("cannot remove owned prediction")
+                return unlink(path, *args, **kwargs)
+
+            with patch.object(Path, "unlink", deny_cleanup), self.assertRaises(PermissionError):
+                exec(src.replace('Path("/kaggle/working")', f"Path({tmp!r})"), scope)
+            current = json.loads(report.read_text())
+            self.assertEqual((current["status"], current["stage"]), ("failed", "cleanup"))
+            self.assertIn("cannot remove owned prediction", current["error"])
+            self.assertFalse(scope["BOOT"].exists())
+
+    def test_unreadable_prediction_is_preserved_and_only_blocks_requested_seed(self):
+        src = notebook_cells("kaggle-forgetting-quality.ipynb")["run"]
+        read_bytes = Path.read_bytes
+        with tempfile.TemporaryDirectory() as tmp:
+            foreign = Path(tmp) / "56-random.json"
+            foreign.write_text("another experiment")
+
+            def deny_read(path):
+                if path == foreign:
+                    raise PermissionError("unreadable prediction")
+                return read_bytes(path)
+
+            for seeds, error, message in [([42, 43], RuntimeError, "Expected Linux"),
+                                          ([56], FileExistsError, "56-random.json")]:
+                cfg = dict(visible_device="0", pair_seeds=seeds, python="3.13")
+                with (self.subTest(seeds=seeds), patch.object(Path, "read_bytes", deny_read),
+                      patch("platform.system", return_value="test"), self.assertRaisesRegex(error, message)):
+                    exec(src.replace('Path("/kaggle/working")', f"Path({tmp!r})"),
+                         dict(CONFIG=cfg, LOCK_TEXT="locked", RUNNER=""))
+                self.assertEqual(foreign.read_text(), "another experiment")
+
     def test_foreign_prediction_for_requested_seed_stops_before_install(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)
