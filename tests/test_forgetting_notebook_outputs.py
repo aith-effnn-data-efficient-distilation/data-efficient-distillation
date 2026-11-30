@@ -20,17 +20,28 @@ class ForgettingNotebookOutputTests(unittest.TestCase):
         cases = {
             "kaggle-forgetting.ipynb": {"scores.csv", "selected_ids.json", "scores.csv.tmp", "selected_ids.json.tmp"},
             "kaggle-forgetting-quality.ipynb": {"42-forgetting.json", "42-random.json", "43-forgetting.json",
-                                                "43-random.json", "777-random.json"},
+                                                "43-random.json", "44-forgetting.json"},
         }
-        all_files = set.union(*cases.values(), {"notes.json", "my-random.json", "kaggle.lock.txt"})
+        all_files = set.union(*cases.values(), {"notes.json", "my-random.json", "kaggle.lock.txt", "777-random.json"})
         for notebook, stale in cases.items():
             with self.subTest(notebook=notebook), tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp)
                 for name in all_files:
                     (output / name).write_text("old")
+                original = {name: (output / name).read_bytes() for name in all_files}
+                if notebook == "kaggle-forgetting-quality.ipynb":
+                    published = ROOT / "results/forgetting-score/paired-validation"
+                    for artifact in published.glob("*.json"):
+                        (output / artifact.name).write_bytes(artifact.read_bytes())
+                    # A new-format prediction from an interrupted run has no completed report.
+                    (output / "44-forgetting.json").write_text(json.dumps({
+                        "experiment": "sst2-forgetting-quality", "arm": "forgetting", "seed": 44,
+                    }))
+                    original["777-random.json"] = b'{"experiment":"independent-baseline","seed":777,"arm":"random"}'
+                    (output / "777-random.json").write_bytes(original["777-random.json"])
                 bootstrap = notebook_cells(notebook)["run"].replace(
                     'Path("/kaggle/working")', f"Path({tmp!r})")
-                scope = dict(CONFIG={"visible_device": "0", "python": "3.13"}, LOCK_TEXT="locked", RUNNER="")
+                scope = dict(CONFIG={"visible_device": "0", "python": "3.13", "pair_seeds": [51, 52]}, LOCK_TEXT="locked", RUNNER="")
                 with patch("platform.system", return_value="test"), self.assertRaisesRegex(RuntimeError, "Expected Linux"):
                     exec(bootstrap, scope)
                 result = json.loads((output / "run.json").read_text())
@@ -38,7 +49,20 @@ class ForgettingNotebookOutputTests(unittest.TestCase):
                 for name in stale:
                     self.assertFalse((output / name).exists(), name)
                 for name in all_files - stale:
-                    self.assertEqual((output / name).read_text(), "old")
+                    self.assertEqual((output / name).read_bytes(), original[name])
+
+    def test_foreign_prediction_for_requested_seed_stops_before_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            foreign = output / "51-random.json"
+            foreign.write_text('{"seed":51,"arm":"random","experiment":"elsewhere"}')
+            src = notebook_cells("kaggle-forgetting-quality.ipynb")["run"]
+            scope = dict(CONFIG={"visible_device": "0", "pair_seeds": [51]}, LOCK_TEXT="locked", RUNNER="")
+            with self.assertRaisesRegex(FileExistsError, "51-random.json"):
+                exec(src.replace('Path("/kaggle/working")', f"Path({tmp!r})"), scope)
+            report = json.loads((output / "run.json").read_text())
+            self.assertEqual((report["status"], report["stage"]), ("failed", "preflight"))
+            self.assertEqual(json.loads(foreign.read_text())["experiment"], "elsewhere")
 
     def test_quality_runner_checks_exported_id_bytes_before_training(self):
         cells = notebook_cells("kaggle-forgetting-quality.ipynb")
