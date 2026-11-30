@@ -25,6 +25,10 @@ def build():
     bootstrap = bootstrap.replace('        set_stage("venv")', '        install_start = time.monotonic()\n        set_stage("venv")')
     bootstrap = bootstrap.replace('        set_stage("startup")', '        env["install_s"] = time.monotonic() - install_start\n        set_stage("startup")')
     bootstrap = bootstrap.replace('        result["elapsed_s"]', '        result["install_s"] = env.get("install_s")\n        result["elapsed_s"]')
+    bootstrap = bootstrap.replace(
+        'str(cfg), str(OUTPUT)])',
+        'str(cfg), str(OUTPUT), "--bootstrap-env", str(OUTPUT / "env.json")])',
+    )
     source("run", bootstrap)
     return book
 

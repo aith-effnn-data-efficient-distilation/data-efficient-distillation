@@ -1,13 +1,15 @@
 import csv
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from methods.forgetting_score import (
-    finish_epoch, predictions_from_batch, rank_rows, record_batch, summarize, verify_export,
+    finish_epoch, main, predictions_from_batch, rank_rows, record_batch, summarize, verify_export,
 )
 from scripts.build_forgetting_notebook import build
 
@@ -69,6 +71,30 @@ class ForgettingScoreTests(unittest.TestCase):
                 predictions_from_batch(logits, v)
             with self.assertRaises(FloatingPointError):
                 predictions_from_batch(np.array([[v, 0.]]), 0.)
+
+    def test_cli_gpu_and_environment_provenance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            config = out / "config.json"
+            config.write_text(json.dumps({"visible_device": "1", "limit": None}))
+            env_path = out / "env.json"
+            bootstrap = {"lock_sha256": "a" * 64, "nvidia_smi": ["GPU from bootstrap"]}
+            env_path.write_text(json.dumps(bootstrap))
+            argv = ["forgetting_score.py", str(config), str(out)]
+
+            def check_before_imports(cfg, output, report, env):
+                self.assertEqual(os.environ["CUDA_VISIBLE_DEVICES"], "1")
+
+            for options, expected in [(["--bootstrap-env", str(env_path)], bootstrap), ([], {})]:
+                with (self.subTest(options=options),
+                      patch.dict(os.environ, CUDA_VISIBLE_DEVICES="0,1"),
+                      patch("sys.argv", argv + options),
+                      patch("methods.forgetting_score.run", side_effect=check_before_imports)):
+                    main()
+                    report = json.loads((out / "run.json").read_text())
+                    self.assertEqual(report["status"], "ok")
+                    self.assertEqual(report["lock_sha256"], expected.get("lock_sha256"))
+                    self.assertEqual(json.loads(env_path.read_text()), expected)
 
     def test_notebook_matches_repo(self):
         root = Path(__file__).resolve().parents[1]

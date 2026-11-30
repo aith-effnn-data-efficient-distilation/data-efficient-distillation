@@ -17,7 +17,7 @@
 
 ## Исходник и проверка
 
-Исходник [модуля с CLI](../methods/forgetting_score.py) и [wheel-lock](../env/kaggle.lock.txt) встроены в ноутбук. После правки пересоберите его командой `python3 scripts/build_forgetting_notebook.py`. Для отдельного запуска в установленном Linux/CUDA venv используйте `python -I methods/forgetting_score.py config.json output_dir`, передав словарь CONFIG как JSON и отдельный каталог для каждого прогона. В bootstrap Kaggle проверяется соответствие установленного окружения lock.
+Исходник [модуля с CLI](../methods/forgetting_score.py) и [wheel-lock](../env/kaggle.lock.txt) встроены в ноутбук. После правки пересоберите его командой `python3 scripts/build_forgetting_notebook.py`. Для отдельного запуска в установленном Linux/CUDA venv используйте `python -I methods/forgetting_score.py config.json output_dir`, передав словарь CONFIG как JSON и отдельный каталог для каждого прогона. Параметр `visible_device` выбирает физическую карту до импорта PyTorch. При выборе одной карты укажите `device = "cuda:0"`, её номер внутри процесса. CLI записывает версии и пути загруженных модулей в новый `env.json`. При самостоятельном запуске поле `lock_sha256` в `run.json` равно `null`. В Kaggle ноутбук передаёт отчёт текущей установки с хешем lock, полученным из отчёта pip.
 
 Локальные проверки требуют NumPy и запускаются командой `python -m unittest discover -s tests -v`. Они проверяют счётчик забываний, ни разу не угаданные примеры, повторные и пропущенные ID, порядок батчей, ничьи, точный размер подмножества, NaN/Inf и идентичность исходников ноутбука.
 

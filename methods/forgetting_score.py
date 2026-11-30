@@ -118,7 +118,7 @@ def run(cfg, out, report, env):
     torch.cuda.set_device(device)
     gpu = torch.cuda.get_device_properties(device)
     report.update(gpu=gpu.name, cuda=torch.version.cuda, gpu_bytes=gpu.total_memory,
-                  nvidia_smi=env.get("nvidia_smi"), lock_sha256=env["lock_sha256"])
+                  nvidia_smi=env.get("nvidia_smi"))
     seed = cfg["seed"]
     random.seed(seed)
     np.random.seed(seed)
@@ -229,19 +229,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--bootstrap-env", type=Path,
+                        help="Environment report from this notebook installation")
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text())
     out = args.output
     out.mkdir(exist_ok=True, parents=True)
     env_file = out / "env.json"
-    env = json.loads(env_file.read_text()) if env_file.exists() else {}
-    if "lock_sha256" not in env:
-        lock = Path(__file__).resolve().parent.parent / "env/kaggle.lock.txt"
-        env["lock_sha256"] = hashlib.sha256(lock.read_bytes()).hexdigest()
-    report = dict(status="running", stage="startup", config=cfg,
+    env = {}
+    report = dict(status="running", stage="startup", config=cfg, lock_sha256=None,
                   scope="full" if cfg["limit"] is None else "pilot",
                   runner_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
     try:
+        if args.bootstrap_env is not None:
+            env = json.loads(args.bootstrap_env.read_text())
+            report["lock_sha256"] = env["lock_sha256"]
+        if "visible_device" in cfg:
+            os.environ["CUDA_VISIBLE_DEVICES"] = str(cfg["visible_device"])
         for name in ("selected_ids.json", "scores.csv"):
             (out / name).unlink(missing_ok=True)
         run(cfg, out, report, env)
