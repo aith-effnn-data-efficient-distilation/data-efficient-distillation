@@ -29,10 +29,13 @@ def build():
         'str(cfg), str(OUTPUT)])',
         'str(cfg), str(OUTPUT), "--bootstrap-env", str(OUTPUT / "env.json")])',
     )
+    bootstrap = bootstrap.replace('stage="preflight"', 'stage="cleanup"')
+    preflight = '        if platform.system()'
     bootstrap = bootstrap.replace(
-        "def execute():\n",
-        'def execute():\n    for name in ("scores.csv", "selected_ids.json", "scores.csv.tmp", "selected_ids.json.tmp"):\n'
-        '        (OUTPUT / name).unlink(missing_ok=True)\n',
+        preflight,
+        '        for name in ("scores.csv", "selected_ids.json", "scores.csv.tmp", "selected_ids.json.tmp"):\n'
+        '            (OUTPUT / name).unlink(missing_ok=True)\n'
+        '        set_stage("preflight")\n' + preflight,
     )
     source("run", bootstrap)
     return book

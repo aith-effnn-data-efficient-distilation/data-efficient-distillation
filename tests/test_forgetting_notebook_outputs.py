@@ -80,6 +80,27 @@ class ForgettingNotebookOutputTests(unittest.TestCase):
             self.assertIn("cannot remove owned prediction", current["error"])
             self.assertFalse(scope["BOOT"].exists())
 
+    def test_selector_partial_cleanup_replaces_previous_success(self):
+        cells = notebook_cells("kaggle-forgetting.ipynb")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            report = out / "run.json"
+            report.write_text('{"status":"ok","stage":"complete"}')
+            scores = out / "scores.csv"
+            scores.touch()
+            # A directory at the second output path makes unlink fail after scores is removed.
+            (out / "selected_ids.json").mkdir()
+            scope = dict(LOCK_TEXT="locked", RUNNER="")
+            exec(cells["config"], scope)
+            with self.assertRaises(OSError) as failure:
+                exec(cells["run"].replace('Path("/kaggle/working")', f"Path({tmp!r})"), scope)
+            current = json.loads(report.read_text())
+            self.assertEqual((current["status"], current["stage"]), ("failed", "cleanup"))
+            self.assertEqual(current["error"], str(failure.exception))
+            self.assertIn("selected_ids.json", current["error"])
+            self.assertFalse(scores.exists())
+            self.assertFalse(scope["BOOT"].exists())
+
     def test_unreadable_prediction_is_preserved_and_only_blocks_requested_seed(self):
         src = notebook_cells("kaggle-forgetting-quality.ipynb")["run"]
         read_bytes = Path.read_bytes
