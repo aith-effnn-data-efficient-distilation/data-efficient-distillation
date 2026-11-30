@@ -1,0 +1,65 @@
+{
+  "status": "ok",
+  "stage": "complete",
+  "pairs": [
+    {
+      "seed": 42,
+      "forgetting": {
+        "accuracy": 0.875,
+        "macro_f1": 0.874666220088375
+      },
+      "random": {
+        "accuracy": 0.9162844036697247,
+        "macro_f1": 0.9161917100151011
+      }
+    },
+    {
+      "seed": 43,
+      "random": {
+        "accuracy": 0.9208715596330275,
+        "macro_f1": 0.9208064662610118
+      },
+      "forgetting": {
+        "accuracy": 0.8979357798165137,
+        "macro_f1": 0.8976384080192568
+      }
+    }
+  ],
+  "runner_sha256": "651ad970a6d9771f9ce495d7d5c8b0868e36032f378074502866447861803cb9",
+  "config": {
+    "python": "3.13",
+    "visible_device": "0",
+    "device": "cuda:0",
+    "expected_gpu": "Tesla T4",
+    "dataset": "nyu-mll/glue",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "subset": "sst2",
+    "model": "answerdotai/ModernBERT-base",
+    "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "train_file": "sst2/train-00000-of-00001.parquet",
+    "expected_train_size": 67349,
+    "limit": null,
+    "text_column": "sentence",
+    "label_column": "label",
+    "seed": 42,
+    "max_length": 128,
+    "num_labels": 2,
+    "dtype": "float32",
+    "attention": "sdpa",
+    "learning_rate": 2e-05,
+    "epochs": 5,
+    "batch_size": 16,
+    "fraction": 0.1,
+    "weight_decay": 0.01,
+    "validation_file": "sst2/validation-00000-of-00001.parquet",
+    "validation_size": 872,
+    "pair_seeds": [
+      42,
+      43
+    ],
+    "ids_file_sha256": "ba7dcc34c557bd4933703dc7be85a73ddde0a9a08ce38324bfe851f1dd61e6bc"
+  },
+  "ids_sha256": "ba7dcc34c557bd4933703dc7be85a73ddde0a9a08ce38324bfe851f1dd61e6bc",
+  "install_s": 138.638161394,
+  "elapsed_s": 1763.8049472930002
+}
