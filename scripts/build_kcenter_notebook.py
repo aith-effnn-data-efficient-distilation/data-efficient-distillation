@@ -7,30 +7,31 @@ ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "notebooks/kaggle-kcenter.ipynb"
 
 
-def build():
+def build(*, experiment="kcenter", config=None, support_files=None, runner_args=()):
     book = json.loads((ROOT / "notebooks/kaggle-smoke.ipynb").read_text(encoding="utf-8"))
     cells = {cell["id"]: cell for cell in book["cells"]}
 
     def source(cell_id, value):
         cells[cell_id]["source"] = value.splitlines(keepends=True)
 
-    base_config = {}
-    exec("".join(cells["config"]["source"]), base_config)
-    cfg = base_config["CONFIG"]
-    for key in ("train_split", "eval_split", "train_size", "eval_size", "seed", "text_column",
-                "label_column", "num_labels", "dtype", "attention"):
-        del cfg[key]
-    cfg = dict(
-        phase="smoke", **cfg, train_file="sst2/train-00000-of-00001.parquet",
-        validation_file="sst2/validation-00000-of-00001.parquet",
-        expected_train_size=67349, validation_size=872, smoke_train_size=128,
-        smoke_validation_size=64, fraction=0.10, pair_seeds=[42, 43],
-        student_layers=6, epochs=1, batch_size=16, embedding_batch_size=32,
-        weight_decay=0.01, cpu_threads=2,
-    )
-    source("config", "CONFIG = " + json.dumps(cfg, indent=4) + "\n")
+    if config is None:
+        base_config = {}
+        exec("".join(cells["config"]["source"]), base_config)
+        cfg = base_config["CONFIG"]
+        for key in ("train_split", "eval_split", "train_size", "eval_size", "seed", "text_column",
+                    "label_column", "num_labels", "dtype", "attention"):
+            del cfg[key]
+        config = dict(
+            phase="smoke", **cfg, train_file="sst2/train-00000-of-00001.parquet",
+            validation_file="sst2/validation-00000-of-00001.parquet",
+            expected_train_size=67349, validation_size=872, smoke_train_size=128,
+            smoke_validation_size=64, fraction=0.10, pair_seeds=[42, 43],
+            student_layers=6, epochs=1, batch_size=16, embedding_batch_size=32,
+            weight_decay=0.01, cpu_threads=2,
+        )
+    source("config", "CONFIG = " + json.dumps(config, indent=4) + "\n")
     lock = (ROOT / "env/kaggle.lock.txt").read_text(encoding="utf-8")
-    runner = (ROOT / "methods/kcenter.py").read_text(encoding="utf-8")
+    runner = (ROOT / "methods" / f"{experiment}.py").read_text(encoding="utf-8")
 
     bootstrap = "".join(cells["run"]["source"])
     bootstrap = bootstrap.replace(
@@ -87,7 +88,24 @@ def build():
         'with (OUTPUT / "experiment.log").open(encoding="utf-8") as stream:\n'
         '                contents = stream.read(2500)',
     )
-    source("run", "LOCK_TEXT = r'''" + lock + "'''\n\nRUNNER = r'''" + runner + "'''\n\n" + bootstrap)
+    payload = "LOCK_TEXT = r'''" + lock + "'''\n\nRUNNER = r'''" + runner + "'''\n\n"
+    if support_files:
+        payload += f"SUPPORT_FILES = {support_files!r}\n\n"
+        bootstrap = bootstrap.replace(
+            "    script.write_bytes(RUNNER.encode())",
+            "    script.write_bytes(RUNNER.encode())\n"
+            "    for name, content in SUPPORT_FILES.items():\n"
+            "        (BOOT / name).write_bytes(content.encode())",
+        )
+    for name in runner_args:
+        bootstrap = bootstrap.replace('str(OUTPUT)], env=child,',
+                                      f'str(OUTPUT), str(BOOT / {name!r})], env=child,')
+    if experiment != "kcenter":
+        bootstrap = bootstrap.replace('("kcenter-" + CONFIG["phase"])', f'("{experiment}-" + CONFIG["phase"])')
+        bootstrap = bootstrap.replace('"kcenter.py"', f'"{experiment}.py"')
+        bootstrap = bootstrap.replace("sst2-kcenter-", f"sst2-{experiment}-")
+        bootstrap = bootstrap.replace("K-Center did not record", "Experiment did not record")
+    source("run", payload + bootstrap)
     book["cells"] = [cells["config"], cells["run"]]
     for cell in book["cells"]:
         cell.update(execution_count=None, outputs=[])
