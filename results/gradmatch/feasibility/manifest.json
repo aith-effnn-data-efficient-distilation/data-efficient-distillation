@@ -1,0 +1,50 @@
+{
+  "source": "https://www.kaggle.com/code/avxofi/gradmatch-feasibility?scriptVersionId=377847692",
+  "script_version_id": 377847692,
+  "archive_sha256": "00c0c054b76bcf569265031ea619caf57f7adde2b02cde19b11eb2b11c14b095",
+  "files": {
+    "bootstrap.json": "fc4795f033deddef557025e2dd587bf823672e60dbb523a9545e393384753f19",
+    "config.json": "24e3ac1c100d5bd3afd3e38153f5af13d52ad4688581869db0971f23bc4f9c52",
+    "pip.json": "bb5beb72ce25980982ff6e495f288a01d485de3266873ab17b0d5d3dc143c1a0",
+    "process.log": "0dc3d21fcd7be67ef4e5b4a50582e311d249120f955955b534a571324b6a01eb",
+    "run.json": "5cc8efe3463fe26edb3e1a6b0f18f9e0a71ef0a2bc1bcd8ecd39b161a10e1197",
+    "selection/42/data.json": "b730b73ec79a39d681067cc707d4678512c1f88fb1c4736d61563c9690f556dd",
+    "selection/42/manifest.json": "7afdda533907e7a125f2f67c01193fdd86429e1745095641710777980f990b0e",
+    "selection/42/scorer.json": "96f833e1ca5817d0b1bc47431545458884fa48b3f3a44c348e3453150d42fe8f",
+    "selection/42/selected_ids.json": "6e6b552923329d64a93ddee274af923f61d7446ae14232ed6aa2fbd6f8991c10",
+    "selection/42/selection.json": "42746f8a5478a4931c2d2d7f110c3c90679d368eb0e3143ca3a22d7be083a01b",
+    "selection/42/weights.json": "91ae8b461458a174d6168e08ae661276d5be5d81d22f69bd04e59bead1810b2d",
+    "source/CORDS-LICENSE": "770becc574c0d664d7e306d67ce69aca792d4a4c3d8e2bf46fa816fe0501c9b6",
+    "source/experiment_io.py": "757234d00ed91fadb34533de24cfd39aad0c91d88dcaa4eae98d5a38cb85ed1c",
+    "source/gradmatch.py": "ffa73c4dc6ec13d0f71a4667f23c106ea245be21de9d338309eca67f30a42514",
+    "source/gradmatch_omp.py": "65be1a45463bc94052dd505f3fb5676d9f6c0e04d23a55cced67e1a33811a938",
+    "source/kaggle.lock.txt": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+    "source/paired_training.py": "22045db0f4e7b9d1aa8ec56e88cf2f7237b817c43b4e01c98308d4421025bfaf"
+  },
+  "large_files": {
+    "selection/42/checkpoint/config.json": {
+      "sha256": "b11727d0f1a2a21725a8315e165c7d8035676386e9fa9a73025758368ec242ce",
+      "bytes": 1967
+    },
+    "selection/42/checkpoint/model.safetensors": {
+      "sha256": "45465a2ecd551fc30fae3b3d8a91dfd8d4c5a928cf69ef314d3a5aef1ee56e51",
+      "bytes": 598439784
+    },
+    "selection/42/checkpoint/tokenizer.json": {
+      "sha256": "fe530b837c912faf33acd6b1a15a46234259519acb967ead693c692cc2e93647",
+      "bytes": 3583326
+    },
+    "selection/42/checkpoint/tokenizer_config.json": {
+      "sha256": "68acf857b869285d8c3ac2757ddd26e6f8030fb275d6800131521eb736084608",
+      "bytes": 378
+    },
+    "selection/42/gradients.npy": {
+      "sha256": "ad002f3d257425c5c84c2e7d4ef7338d24fe4049130ad2cdfc6a47807070551b",
+      "bytes": 207165652
+    },
+    "source/__pycache__/experiment_io.cpython-313.pyc": {
+      "sha256": "9389a773b9f09f5546486a2d90d4626a8fa8453949690e8c674f39889858c88d",
+      "bytes": 10335
+    }
+  }
+}

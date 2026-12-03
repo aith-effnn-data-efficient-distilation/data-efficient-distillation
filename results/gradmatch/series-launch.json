@@ -1,0 +1,121 @@
+{
+  "status": "submitted",
+  "source": "https://www.kaggle.com/code/avxofi/gradmatch-series?scriptVersionId=377853314",
+  "script_version_id": 377853314,
+  "execution": "Save & Run All, GPU T4 x2; one T4 used",
+  "config": {
+    "mode": "series",
+    "output_root": "/kaggle/working",
+    "training": {
+      "python": "3.13",
+      "visible_device": "0",
+      "device": "cuda:0",
+      "expected_gpu": "Tesla T4",
+      "dataset": "nyu-mll/glue",
+      "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+      "subset": "sst2",
+      "model": "answerdotai/ModernBERT-base",
+      "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+      "train_file": "sst2/train-00000-of-00001.parquet",
+      "expected_train_size": 67349,
+      "limit": null,
+      "text_column": "sentence",
+      "label_column": "label",
+      "seed": 42,
+      "max_length": 128,
+      "num_labels": 2,
+      "dtype": "float32",
+      "attention": "sdpa",
+      "learning_rate": 2e-05,
+      "epochs": 5,
+      "batch_size": 16,
+      "fraction": 0.1,
+      "weight_decay": 0.01,
+      "validation_file": "sst2/validation-00000-of-00001.parquet",
+      "validation_size": 872,
+      "pair_seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "eval_epochs": [
+        1,
+        3,
+        5
+      ],
+      "experiment": "sst2-gradmatch-static",
+      "selected_ids_path": "{selection_dir}/{seed}/selected_ids.json",
+      "lock_sha256": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+      "weights_path": "{selection_dir}/{seed}/weights.json",
+      "arms": {
+        "gradmatch-unweighted": {
+          "weighted": false
+        },
+        "gradmatch-weighted": {
+          "weighted": true
+        }
+      },
+      "baselines": {
+        "42": {
+          "root": "results/semdedup/baseline",
+          "result": "42-random.json",
+          "run": "run.json",
+          "environment": "env.json",
+          "environment_key": "",
+          "manifest": "manifest.json"
+        },
+        "43": {
+          "root": "results/semdedup/baseline",
+          "result": "43-random.json",
+          "run": "run.json",
+          "environment": "env.json",
+          "environment_key": "",
+          "manifest": "manifest.json"
+        },
+        "44": {
+          "root": "results/semdedup/extension",
+          "result": "training/44-random.json",
+          "run": "run.json",
+          "environment": "run.json",
+          "environment_key": "environments.training",
+          "manifest": "manifest.json"
+        },
+        "45": {
+          "root": "results/semdedup/extension",
+          "result": "training/45-random.json",
+          "run": "run.json",
+          "environment": "run.json",
+          "environment_key": "environments.training",
+          "manifest": "manifest.json"
+        },
+        "46": {
+          "root": "results/semdedup/extension",
+          "result": "training/46-random.json",
+          "run": "run.json",
+          "environment": "run.json",
+          "environment_key": "environments.training",
+          "manifest": "manifest.json"
+        }
+      }
+    },
+    "selection": {
+      "warmup_epochs": 1,
+      "limit": null,
+      "classifier_module": "classifier",
+      "lam": 0.5,
+      "eps": 1e-100,
+      "omp_timeout_s": 1800,
+      "author_commit": "8d10c7f5d96e071f98c20e4e9ff4c41c2c4ea2af"
+    },
+    "pilot": {
+      "seed": 42,
+      "limit": 1029,
+      "training_batches": 1
+    },
+    "selection_cache": {
+      "42": "/kaggle/input/notebooks/avxofi/gradmatch-feasibility/gradmatch-cebtei4o/selection/42"
+    }
+  }
+}
