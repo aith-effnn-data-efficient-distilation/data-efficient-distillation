@@ -1,0 +1,38 @@
+{
+  "source": "https://www.kaggle.com/code/avxofi/kaggle-semdedup?scriptVersionId=377629519",
+  "execution": "interactive Kaggle T4; completed outputs preserved by Quick Save v2",
+  "archive_sha256": "42b27e7c3ccc92d5f4c478c94427df443e6745eb4606265e2a8c0623587eb761",
+  "files": {
+    "process.log": "2d9ad448c60b6848309de355cc9c46e679f52bb77d20b040d5ef84ad8301609e",
+    "selection-pip.json": "d9005cafb73e6156d801c43e7c3fad7d606042ba14aedf6e88f5b1657b33dfe8",
+    "run.json": "f34f1c36ae43107eb9be72efdb1858365dce13df78df098cfafdccf455a85291",
+    "config.json": "86b85798eee489da11c1c32f28402e1106477dfcd95ece6cd8303311d7e585ce",
+    "training-pip.json": "bb5beb72ce25980982ff6e495f288a01d485de3266873ab17b0d5d3dc143c1a0",
+    "training/43-semdedup.json": "1dcc01638a94b68c4e4d7adaa1fe9cd3de069647f1ed9aa72f7d757a92095745",
+    "training/42-semdedup.json": "7fd87d3cb86a07f4d06c272dc7b0a575e6ba88f63e3fa0c4a50d63e315111b85",
+    "training/comparison.json": "9f208b39b98c121ca5c9dfa07b0d06027f93969ba032677861570f6089e43999",
+    "selection/run.json": "14cc993aa9cb7a7260bd2be8bf28eab20c97ad30cc5caf510e66e50eceb0858e",
+    "selection/embeddings.json": "42e66015c5bc79e46f285f3af015621a8b10fede5e815cc2147a43742cb8bbae",
+    "selection/43/scores.csv": "815cdba7d1783c3b02910315801652d4f5b297a6951db40a38fd6146acdd6638",
+    "selection/43/selected_ids.json": "2e20804c7d79ab9f0d283436b9f21f581921c7f7253835ff33668adfeb65c038",
+    "selection/43/selection.json": "c16e96ed4028ac9d6ff87ee1eed0ff7136b48e43884493003d866b8dbc84eab8",
+    "selection/42/scores.csv": "3e5917cc02b310b16ffa7147121a5a038c6b0d81298f5fd65a1912c52883e11e",
+    "selection/42/selected_ids.json": "ee6b41b32467b4f53f0c2bd9bb8da8f602a9b2e57685ad83363520b1aa65ce40",
+    "selection/42/selection.json": "7236825a851ea7ddf59d3afe428b192591c0d9b2bfc323d1be59e5ae0e9e1792"
+  },
+  "large_files": {
+    "selection/embeddings.npy": {
+      "sha256": "f72e7275590ae8f475a46469c474b21d1f79ac668124ccfd49cf23d53e1e7c6c",
+      "bytes": 206896256
+    },
+    "selection/43/centers.npy": {
+      "sha256": "72397db18c27472ac59ebb568acc163d7301cf23c4919ab38a546a649b94a60c",
+      "bytes": 196736
+    },
+    "selection/42/centers.npy": {
+      "sha256": "714aecfe64c6027ae3d7d0f04e2e09bf9732a038eec2f65b098a41dbc3b2c554",
+      "bytes": 196736
+    }
+  },
+  "script_version_id": 377629519
+}
