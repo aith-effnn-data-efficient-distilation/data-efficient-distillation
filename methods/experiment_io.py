@@ -7,7 +7,11 @@ from tempfile import TemporaryDirectory
 
 
 def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(8 * 1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def dump(path, value):
@@ -68,6 +72,41 @@ def load_baseline(directory, cfg, seed):
     result = json.loads((directory / f'{seed}-random.json').read_text())
     k = int(cfg['fraction'] * cfg['expected_train_size'])
     if result['arm'] != 'random' or result['seed'] != seed or len(set(result['selected'])) != k or len(result['selected']) != k:
+        raise ValueError('Invalid random baseline')
+    verify_predictions(result, cfg)
+    return result
+
+
+def mapped_baseline(cfg, seed):
+    """Verify the original manifest entries needed for a portable baseline package."""
+    spec = cfg['baselines'][str(seed)]
+    root = Path(spec['root'])
+    manifest = json.loads((root / spec['manifest']).read_text())
+    for name in {spec['result'], spec['run'], spec['environment']}:
+        if manifest['files'].get(name) != sha256(root / name):
+            raise ValueError(f'Baseline artifact hash mismatch: {name}')
+    run = json.loads((root / spec['run']).read_text())
+    archived = run['config'].get('training', run['config'])
+    metadata = {'experiment', 'baseline_dir', 'selected_ids_path', 'selection_dir',
+                'ids_file_sha256', 'pair_seeds', 'baseline_mode'}
+    for key, value in archived.items():
+        if key not in metadata and cfg.get(key) != value:
+            raise ValueError(f'Baseline config mismatch: {key}')
+    if run['status'] != 'ok' or seed not in archived['pair_seeds']:
+        raise ValueError('Baseline incomplete or seed absent')
+    environment = json.loads((root / spec['environment']).read_text())
+    for key in spec.get('environment_key', '').split('.'):
+        if key:
+            environment = environment[key]
+    if environment['lock_sha256'] != cfg['lock_sha256']:
+        raise ValueError('Baseline lock mismatch')
+    if 'installed_versions' in cfg:
+        normalize = lambda versions: {k.lower().replace('_', '-'): v for k, v in versions.items()}
+        if normalize(environment['installed_versions']) != normalize(cfg['installed_versions']):
+            raise ValueError('Baseline installed versions mismatch')
+    result = json.loads((root / spec['result']).read_text())
+    k = int(cfg['fraction'] * cfg['expected_train_size'])
+    if result['arm'] != 'random' or result['seed'] != seed or len(result['selected']) != k or len(set(result['selected'])) != k:
         raise ValueError('Invalid random baseline')
     verify_predictions(result, cfg)
     return result
