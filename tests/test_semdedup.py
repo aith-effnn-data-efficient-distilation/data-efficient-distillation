@@ -130,3 +130,55 @@ class LifecycleTests(unittest.TestCase):
             report=json.loads((outputs[0]/'run.json').read_text())
             self.assertEqual((report['status'],report['stage']),('failed','preflight'))
             self.assertEqual(json.loads((outputs[0]/'config.json').read_text())['selection']['limit'],1029)
+
+
+class FreshBaselineTests(unittest.TestCase):
+    def test_fresh_baseline_rejects_wrong_seed_and_predictions(self):
+        from paired_training import read_baseline
+        cfg=json.loads((ROOT/'configs/semdedup-extension.json').read_text())['training']
+        result=json.loads((ROOT/'results/semdedup/baseline/42-random.json').read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            out=Path(directory); dump(out/'44-random.json',result)
+            with self.assertRaisesRegex(ValueError,'Invalid fresh'):read_baseline(cfg,out,44)
+            result['seed']=44;result['checkpoints'][0]['predictions'][0]^=1
+            dump(out/'44-random.json',result)
+            with self.assertRaisesRegex(ValueError,'metric mismatch'):read_baseline(cfg,out,44)
+
+    def test_fresh_mode_runs_both_arms_and_checks_pair(self):
+        import paired_training
+        from types import SimpleNamespace
+        cfg=json.loads((ROOT/'configs/semdedup-extension.json').read_text())['training']
+        cfg['pair_seeds']=[42]
+        hub=SimpleNamespace(snapshot_download=lambda *a,**kw:'model',hf_hub_download=lambda *a,**kw:'data')
+        for bad_pair in (False,True):
+            with tempfile.TemporaryDirectory() as directory:
+                out=Path(directory); config=out/'cfg.json';dump(config,cfg);calls=[]
+                def child(args,**kwargs):
+                    arm=args[-1];calls.append(arm)
+                    source=ROOT/('results/semdedup/baseline/42-random.json' if arm=='random' else 'results/semdedup/full/training/42-semdedup.json')
+                    result=json.loads(source.read_text())
+                    if bad_pair and arm=='semdedup':result['init_sha256']='wrong'
+                    dump(out/f'42-{arm}.json',result)
+                with patch.dict(sys.modules,{'huggingface_hub':hub}),patch.object(sys,'argv',['paired_training.py',str(config),str(out)]),patch.object(paired_training.subprocess,'run',side_effect=child):
+                    if bad_pair:
+                        with self.assertRaisesRegex(ValueError,'Pair metadata'):paired_training.main()
+                        self.assertFalse((out/'comparison.json').exists())
+                    else:
+                        paired_training.main()
+                        report=json.loads((out/'comparison.json').read_text())
+                        self.assertEqual(len(report['pairs']),3)
+                self.assertEqual(calls,['random','semdedup'])
+
+    def test_extension_preserves_protocol_and_notebook(self):
+        original=json.loads((ROOT/'configs/semdedup.json').read_text())
+        extension=json.loads((ROOT/'configs/semdedup-extension.json').read_text())
+        self.assertEqual(extension['selection']['seeds'],[44,45,46])
+        self.assertTrue(set(original['selection']['seeds']).isdisjoint(extension['selection']['seeds']))
+        self.assertEqual(extension['selection']['seeds'],extension['training']['pair_seeds'])
+        extension['selection']['seeds']=original['selection']['seeds']
+        for key in ('pair_seeds','experiment'):extension['training'][key]=original['training'][key]
+        self.assertEqual(extension['training'].pop('baseline_mode'),'fresh')
+        self.assertEqual(extension,original)
+        spec=importlib.util.spec_from_file_location('builder',ROOT/'scripts/build_semdedup_notebook.py')
+        mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+        self.assertEqual(mod.build(config_path=ROOT/'configs/semdedup-extension.json'),json.loads((ROOT/'notebooks/kaggle-semdedup-extension.ipynb').read_text()))

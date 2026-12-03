@@ -103,6 +103,8 @@ def execute():
         dump(output/'run.json',report)
         print(report['status'],report['stage'],output,flush=True)
         shutil.rmtree(boot)
+        if report['status']=='ok':
+            print(shutil.make_archive(str(output),'zip',root_dir=output),flush=True)
 
 
 execute()

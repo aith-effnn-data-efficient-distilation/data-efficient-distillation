@@ -27,6 +27,25 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def baseline_path(cfg, out, seed):
+    mode = cfg.get("baseline_mode", "archived")
+    if mode not in ("archived", "fresh"):
+        raise ValueError("baseline_mode must be archived or fresh")
+    return (out if mode == "fresh" else Path(cfg["baseline_dir"])) / f"{seed}-random.json"
+
+
+def read_baseline(cfg, out, seed):
+    path = baseline_path(cfg, out, seed)
+    if cfg.get("baseline_mode", "archived") == "archived":
+        return load_baseline(cfg["baseline_dir"], cfg, seed)
+    result = json.loads(path.read_text())
+    k = int(cfg["fraction"] * cfg["expected_train_size"])
+    if result["arm"] != "random" or result["seed"] != seed or len(result["selected"]) != k or len(set(result["selected"])) != k:
+        raise ValueError("Invalid fresh random baseline")
+    verify_predictions(result, cfg)
+    return result
+
+
 def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
     import numpy as np
     import pyarrow.parquet as pq
@@ -46,13 +65,23 @@ def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
     train_ids = train["idx"]
     assert len(train_ids) == len(set(train_ids)) == cfg["expected_train_size"]
     k = int(cfg["fraction"] * len(train_ids))
-    baseline = load_baseline(cfg["baseline_dir"], cfg, seed)
-    selection_path = Path(cfg["selected_ids_path"].format(seed=seed, selection_dir=cfg["selection_dir"]))
-    selected = json.loads(selection_path.read_text())
-    if val["idx"] != baseline["ids"] or val[cfg["label_column"]] != baseline["labels"]:
-        raise ValueError("Validation data differ from archived baseline")
-    if np.random.default_rng(seed).choice(train_ids, k, replace=False).tolist() != baseline["selected"]:
-        raise ValueError("Random IDs differ from archived baseline")
+    random_ids = np.random.default_rng(seed).choice(train_ids, k, replace=False).tolist()
+    baseline = None
+    selection_path = None
+    if arm == "random":
+        if cfg.get("baseline_mode", "archived") != "fresh":
+            raise ValueError("Random training requires baseline_mode=fresh")
+        selected = random_ids
+    elif arm == "semdedup":
+        baseline = read_baseline(cfg, out, seed)
+        selection_path = Path(cfg["selected_ids_path"].format(seed=seed, selection_dir=cfg["selection_dir"]))
+        selected = json.loads(selection_path.read_text())
+        if val["idx"] != baseline["ids"] or val[cfg["label_column"]] != baseline["labels"]:
+            raise ValueError("Validation data differ from baseline")
+        if random_ids != baseline["selected"]:
+            raise ValueError("Random IDs differ from baseline")
+    else:
+        raise ValueError("Unknown training arm")
     keep = set(selected)
     assert len(selected) == len(keep) == k and keep.issubset(train_ids)
     positions = [i for i, idx in enumerate(train_ids) if idx in keep]
@@ -73,7 +102,7 @@ def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
     for name, param in model.named_parameters():
         weights.update(name.encode())
         weights.update(param.detach().contiguous().numpy().data)
-    if weights.hexdigest() != baseline["init_sha256"]:
+    if baseline is not None and weights.hexdigest() != baseline["init_sha256"]:
         raise ValueError("Initial weights differ from archived baseline")
     model.to(device)
     optim = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"], weight_decay=cfg["weight_decay"])
@@ -120,7 +149,8 @@ def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
     dump(out / f"{seed}-{arm}.json", dict(experiment=cfg["experiment"], seed=seed, arm=arm,
          selected=selected, steps=steps, init_sha256=weights.hexdigest(), gpu=torch.cuda.get_device_name(device),
          ids=val["idx"], labels=labels_val, checkpoints=checkpoints, evaluation_s=evaluation_s,
-         selected_ids_sha256=sha256(selection_path), baseline_sha256=sha256(Path(cfg["baseline_dir"]) / f"{seed}-random.json")), exclusive=True)
+         selected_ids_sha256=sha256(selection_path) if selection_path else None,
+         baseline_sha256=sha256(baseline_path(cfg, out, seed)) if baseline is not None else None), exclusive=True)
 
 
 
@@ -130,12 +160,17 @@ def main():
     os.environ["CUDA_VISIBLE_DEVICES"] = cfg["visible_device"]
     out.mkdir(parents=True, exist_ok=True)
     if len(sys.argv) > 3:
-        model, train, val, seed = sys.argv[3:]
-        train_arm(cfg, out, model, train, val, int(seed), "semdedup")
+        model, train, val, seed, arm = sys.argv[3:]
+        train_arm(cfg, out, model, train, val, int(seed), arm)
         return
     from huggingface_hub import hf_hub_download, snapshot_download
+    if not cfg["pair_seeds"] or len(set(cfg["pair_seeds"])) != len(cfg["pair_seeds"]):
+        raise ValueError("pair_seeds must be nonempty and unique")
+    mode = cfg.get("baseline_mode", "archived")
     for seed in cfg["pair_seeds"]:
-        load_baseline(cfg["baseline_dir"], cfg, seed)
+        baseline_path(cfg, out, seed)  # Validate the configured mode before downloads.
+        if mode == "archived":
+            read_baseline(cfg, out, seed)
     start = time.monotonic()
     model = snapshot_download(cfg["model"], revision=cfg["model_revision"], allow_patterns=["*.json", "model.safetensors"])
     def data_file(key):
@@ -144,11 +179,13 @@ def main():
     download_s = time.monotonic() - start
     pairs = []
     for seed in cfg["pair_seeds"]:
-        with TemporaryDirectory() as work:
-            subprocess.run([sys.executable, "-I", str(Path(__file__).resolve()), str(cfg_path), str(out),
-                            model, train, val, str(seed)], check=True, cwd=work)
+        for arm in (["random", "semdedup"] if mode == "fresh" else ["semdedup"]):
+            print(f"training seed={seed} arm={arm}", flush=True)
+            with TemporaryDirectory() as work:
+                subprocess.run([sys.executable, "-I", str(Path(__file__).resolve()), str(cfg_path), str(out),
+                                model, train, val, str(seed), arm], check=True, cwd=work)
         a = json.loads((out / f"{seed}-semdedup.json").read_text())
-        b = load_baseline(cfg["baseline_dir"], cfg, seed)
+        b = read_baseline(cfg, out, seed)
         verify_predictions(a, cfg)
         if not all(a[k] == b[k] for k in ("init_sha256", "steps", "ids", "labels", "gpu")):
             raise ValueError("Pair metadata differ")

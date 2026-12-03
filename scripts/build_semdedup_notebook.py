@@ -9,8 +9,8 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def build(pilot=False):
-    config=json.loads((ROOT/'configs/semdedup.json').read_text())
+def build(pilot=False, config_path=None):
+    config=json.loads(Path(config_path or ROOT/'configs/semdedup.json').read_text())
     config['pilot']=pilot
     stream=io.BytesIO()
     with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as archive:
@@ -22,7 +22,8 @@ def build(pilot=False):
         item=dict(cell_type=kind,id=name,metadata={},source=text.splitlines(keepends=True))
         if kind=='code':item.update(execution_count=None,outputs=[])
         cells.append(item)
-    cell('markdown','readme','# SemDeDup · SST-2 · '+('technical pilot' if pilot else 'paired evaluation')+'\n\nGPU T4 ×2, Internet On. Run All. Only one T4 is used. Random is archived, never retrained. Outputs are in a fresh /kaggle/working/semdedup-* directory. Change experiment parameters in CONFIG.\n')
+    baseline_note = 'Random is trained once per new seed in a fresh process.' if config['training'].get('baseline_mode') == 'fresh' else 'Random is archived, never retrained.'
+    cell('markdown','readme','# SemDeDup · SST-2 · '+('technical pilot' if pilot else 'paired evaluation')+'\n\nGPU T4 ×2, Internet On. Run All. Only one T4 is used. '+baseline_note+' Outputs are in a fresh /kaggle/working/semdedup-* directory. Change experiment parameters in CONFIG.\n')
     cell('code','config','CONFIG = '+repr(config)+'\n')
     cell('code','sources','SOURCES = '+repr({p.name:p.read_text() for p in [ROOT/'methods/experiment_io.py',ROOT/'methods/semdedup.py',ROOT/'methods/paired_training.py']})+'\n')
     cell('code','dependencies','TRAIN_LOCK = '+repr((ROOT/'env/kaggle.lock.txt').read_text())+'\nSELECTION_EXTRA_LOCK = '+repr((ROOT/'env/semdedup-extra.lock.txt').read_text())+'\nBASELINE_ZIP = '+repr(base64.b64encode(stream.getvalue()).decode())+'\n')
@@ -31,6 +32,6 @@ def build(pilot=False):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--pilot',action='store_true');parser.add_argument('--output',type=Path)
+    parser=argparse.ArgumentParser();parser.add_argument('--pilot',action='store_true');parser.add_argument('--output',type=Path);parser.add_argument('--config',type=Path)
     args=parser.parse_args();target=args.output or ROOT/'notebooks/kaggle-semdedup.ipynb'
-    target.write_text(json.dumps(build(args.pilot),ensure_ascii=False,indent=1)+'\n')
+    target.write_text(json.dumps(build(args.pilot,args.config),ensure_ascii=False,indent=1)+'\n')
