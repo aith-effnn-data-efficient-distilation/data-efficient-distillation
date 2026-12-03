@@ -8,7 +8,7 @@ from scripts.build_kcenter_notebook import ROOT, build
 DESTINATION = ROOT / "notebooks/kaggle-facility-location.ipynb"
 
 
-def build_paired_selection(experiment, **selector_config):
+def build_paired_selection(experiment, *, extra_modules=(), **selector_config):
     previous = ROOT / "results/selection-followup/full"
     report = json.loads((previous / "run.json").read_text(encoding="utf-8"))
     if report["status"] != "ok" or report["supervision"] != "gold_labels":
@@ -26,7 +26,7 @@ def build_paired_selection(experiment, **selector_config):
         config=config,
         support_files={
             **{name: (ROOT / "methods" / name).read_text(encoding="utf-8")
-               for name in ("kcenter.py", "selection_followup.py")},
+               for name in ("kcenter.py", "selection_followup.py", *extra_modules)},
             "saved-selections.json": json.dumps(saved, separators=(",", ":")),
         },
         runner_args=("saved-selections.json",),

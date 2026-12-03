@@ -45,7 +45,7 @@ def facility_positions(embeddings, budget, seed, epsilon):
     return selected, sample_size
 
 
-def select(train, cfg, seed, method, budget, saved, model_path, device):
+def select(train, cfg, seed, method, budget, saved, model_path, device, *, encoder=encode):
     if method == "random":
         return training.select_ids(train, cfg, seed, method, budget, saved), {}, None
     if method != "facility":
@@ -55,7 +55,7 @@ def select(train, cfg, seed, method, budget, saved, model_path, device):
     print("Extracting train embeddings", flush=True)
     start = boundary(device)
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
-    embeddings = encode(train["sentence"], tokenizer, model_path, cfg, device)
+    embeddings = encoder(train["sentence"], tokenizer, model_path, cfg, device)
     encoded = boundary(device)
     print(f"Selecting {budget} Facility Location centers", flush=True)
     positions, sampled = facility_positions(embeddings, budget, seed, cfg["facility_epsilon"])

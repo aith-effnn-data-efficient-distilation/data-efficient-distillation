@@ -1,0 +1,271 @@
+{
+  "status": "ok",
+  "stage": "complete",
+  "config": {
+    "dataset": "nyu-mll/glue",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "subset": "sst2",
+    "model": "answerdotai/ModernBERT-base",
+    "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "max_length": 128,
+    "learning_rate": 2e-05,
+    "train_file": "sst2/train-00000-of-00001.parquet",
+    "validation_file": "sst2/validation-00000-of-00001.parquet",
+    "expected_train_size": 67349,
+    "validation_size": 872,
+    "fraction": 0.1,
+    "student_layers": 6,
+    "batch_size": 16,
+    "weight_decay": 0.01,
+    "python": "3.13",
+    "visible_device": "0",
+    "device": "cuda:0",
+    "cpu_threads": 2,
+    "smoke_train_size": 128,
+    "smoke_validation_size": 64,
+    "phase": "full",
+    "report_epochs": [
+      1,
+      3
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "embedding_batch_size": 32,
+    "facility_epsilon": 0.1,
+    "proxy_layers": 6
+  },
+  "supervision": "gold_labels",
+  "runner_sha256": "e21871ede4cb903e463741bc05a547ca8c5ab69df757bb69f87915e1a7be9b46",
+  "shared_runner_sha256": "59adffdf6c04dac0749677fa61daaa4645c1f8c75791fafd2ffc9bc713f18894",
+  "saved_selections_sha256": "f900552d36c30a37710f73391bc48e835a675e23704a430e91db3d93682e3c85",
+  "completed": [
+    {
+      "phase": "smoke",
+      "seed": 42,
+      "method": "random",
+      "k": 12,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.390625,
+          "macro_f1": 0.38688282977155486,
+          "steps": 1,
+          "T_s": 1.378662109000004
+        }
+      }
+    },
+    {
+      "phase": "smoke",
+      "seed": 42,
+      "method": "facility",
+      "k": 12,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.46875,
+          "macro_f1": 0.36374269005847953,
+          "steps": 1,
+          "T_s": 2.3902617860000532
+        }
+      }
+    },
+    {
+      "phase": "smoke",
+      "seed": 42,
+      "method": "facility-proxy",
+      "k": 12,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.375,
+          "macro_f1": 0.37438905180840665,
+          "steps": 1,
+          "T_s": 1.891992354000024
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 42,
+      "method": "random",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.7763761467889908,
+          "macro_f1": 0.7713726381290311,
+          "steps": 421,
+          "T_s": 24.904125617999966
+        },
+        "3": {
+          "accuracy": 0.8245412844036697,
+          "macro_f1": 0.824152533995516,
+          "steps": 1263,
+          "T_s": 72.43279886399989
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 42,
+      "method": "facility",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.8130733944954128,
+          "macro_f1": 0.8118956146120486,
+          "steps": 421,
+          "T_s": 273.23103151500004
+        },
+        "3": {
+          "accuracy": 0.8360091743119266,
+          "macro_f1": 0.8349759072976868,
+          "steps": 1263,
+          "T_s": 323.1007428680001
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 42,
+      "method": "facility-proxy",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.6903669724770642,
+          "macro_f1": 0.6631181318681318,
+          "steps": 421,
+          "T_s": 106.30188757999986
+        },
+        "3": {
+          "accuracy": 0.8222477064220184,
+          "macro_f1": 0.8219608803952795,
+          "steps": 1263,
+          "T_s": 155.26725838299978
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 43,
+      "method": "facility",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.8256880733944955,
+          "macro_f1": 0.8256293676854425,
+          "steps": 421,
+          "T_s": 273.341340049
+        },
+        "3": {
+          "accuracy": 0.8222477064220184,
+          "macro_f1": 0.8216375928201081,
+          "steps": 1263,
+          "T_s": 323.1676677810002
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 43,
+      "method": "facility-proxy",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.8096330275229358,
+          "macro_f1": 0.8089001779613132,
+          "steps": 421,
+          "T_s": 106.4539104559999
+        },
+        "3": {
+          "accuracy": 0.8268348623853211,
+          "macro_f1": 0.826240493650557,
+          "steps": 1263,
+          "T_s": 155.37240894499996
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 43,
+      "method": "random",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.8061926605504587,
+          "macro_f1": 0.8055274399135373,
+          "steps": 421,
+          "T_s": 27.153828163999833
+        },
+        "3": {
+          "accuracy": 0.8256880733944955,
+          "macro_f1": 0.8247440128628247,
+          "steps": 1263,
+          "T_s": 77.83154977399977
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 44,
+      "method": "facility-proxy",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.8165137614678899,
+          "macro_f1": 0.8162663295406658,
+          "steps": 421,
+          "T_s": 106.14601968300008
+        },
+        "3": {
+          "accuracy": 0.786697247706422,
+          "macro_f1": 0.7810535864705501,
+          "steps": 1263,
+          "T_s": 155.09987699300018
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 44,
+      "method": "random",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.7694954128440367,
+          "macro_f1": 0.7623697943146737,
+          "steps": 421,
+          "T_s": 26.646578928000054
+        },
+        "3": {
+          "accuracy": 0.8279816513761468,
+          "macro_f1": 0.8278041074249605,
+          "steps": 1263,
+          "T_s": 76.81363864000014
+        }
+      }
+    },
+    {
+      "phase": "full",
+      "seed": 44,
+      "method": "facility",
+      "k": 6734,
+      "checkpoints": {
+        "1": {
+          "accuracy": 0.8119266055045872,
+          "macro_f1": 0.8117592548716086,
+          "steps": 421,
+          "T_s": 273.44976688199995
+        },
+        "3": {
+          "accuracy": 0.8084862385321101,
+          "macro_f1": 0.8058820314509927,
+          "steps": 1263,
+          "T_s": 323.48671590399954
+        }
+      }
+    }
+  ],
+  "training_runner_sha256": "9e369fd3824e8302627dd7cfa29f78581ffbdd60857c0124187fd53bfcdc483c",
+  "download_s": 5.984585695000021,
+  "elapsed_s": 2021.045556594
+}
