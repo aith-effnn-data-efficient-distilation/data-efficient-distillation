@@ -1,5 +1,5 @@
 {
-  "status": "submitted",
+  "status": "complete",
   "source": "https://www.kaggle.com/code/avxofi/gradmatch-series?scriptVersionId=377853314",
   "script_version_id": 377853314,
   "execution": "Save & Run All, GPU T4 x2; one T4 used",
@@ -117,5 +117,8 @@
     "selection_cache": {
       "42": "/kaggle/input/notebooks/avxofi/gradmatch-feasibility/gradmatch-cebtei4o/selection/42"
     }
-  }
+  },
+  "result_manifest": "series/manifest.json",
+  "kaggle_runtime_s": 8742.5,
+  "verified": true
 }

@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "seed": 43,
+  "steps": 4210,
+  "init_sha256": "3ba6c2ec0331b401a15e99f636230ef8a555009393de5a5dbb2fa62382015bb3",
+  "checkpoint": {
+    "config.json": "b11727d0f1a2a21725a8315e165c7d8035676386e9fa9a73025758368ec242ce",
+    "tokenizer_config.json": "68acf857b869285d8c3ac2757ddd26e6f8030fb275d6800131521eb736084608",
+    "model.safetensors": "e3bc2df4391be02b3691fe9a1f2509eeb0410457cad93e68881ba8941a36bb99",
+    "tokenizer.json": "fe530b837c912faf33acd6b1a15a46234259519acb967ead693c692cc2e93647"
+  },
+  "gradients_sha256": "63d0acd8127c8ae3a07ef869b9313ac91474f136ed4b36e476ed073ca6dd96dd",
+  "preparation_s": 6.394454252000003,
+  "warmup_s": 808.3316875339999,
+  "checkpoint_s": 2.4100586790000307,
+  "gradients_s": 242.72638821400005,
+  "peak_gpu_bytes": 3128937472,
+  "memory": "Name:\tpython\nUmask:\t0022\nState:\tR (running)\nTgid:\t146\nNgid:\t0\nPid:\t146\nPPid:\t109\nTracerPid:\t0\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nFDSize:\t64\nGroups:\t0 \nNStgid:\t146\nNSpid:\t146\nNSpgid:\t23\nNSsid:\t23\nKthread:\t0\nVmPeak:\t16801748 kB\nVmSize:\t16440928 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t 2455796 kB\nVmRSS:\t 2099844 kB\nRssAnon:\t 1202328 kB\nRssFile:\t  883176 kB\nRssShmem:\t   14340 kB\nVmData:\t 3219472 kB\nVmStk:\t     136 kB\nVmExe:\t    3052 kB\nVmLib:\t 1953984 kB\nVmPTE:\t    5676 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t18\nSigQ:\t8/128361\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000081001000\nSigCgt:\t0000000100000002\nCapInh:\t0000000000000000\nCapPrm:\t00000000a80425fb\nCapEff:\t00000000a80425fb\nCapBnd:\t00000000a80425fb\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t2\nSeccomp_filters:\t1\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tf\nCpus_allowed_list:\t0-3\nMems_allowed:\t00000000,00000001\nMems_allowed_list:\t0\nvoluntary_ctxt_switches:\t4989\nnonvoluntary_ctxt_switches:\t5578\n"
+}

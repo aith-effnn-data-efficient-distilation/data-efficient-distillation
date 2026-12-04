@@ -1,0 +1,55 @@
+{
+  "status": "ok",
+  "fingerprint": {
+    "seed": 45,
+    "training": {
+      "model": "answerdotai/ModernBERT-base",
+      "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+      "dataset": "nyu-mll/glue",
+      "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+      "train_file": "sst2/train-00000-of-00001.parquet",
+      "text_column": "sentence",
+      "label_column": "label",
+      "max_length": 128,
+      "num_labels": 2,
+      "dtype": "float32",
+      "attention": "sdpa",
+      "learning_rate": 2e-05,
+      "weight_decay": 0.01,
+      "batch_size": 16,
+      "fraction": 0.1,
+      "expected_train_size": 67349,
+      "device": "cuda:0",
+      "expected_gpu": "Tesla T4"
+    },
+    "selection": {
+      "warmup_epochs": 1,
+      "limit": null,
+      "classifier_module": "classifier",
+      "lam": 0.5,
+      "eps": 1e-100,
+      "omp_timeout_s": 1800,
+      "author_commit": "8d10c7f5d96e071f98c20e4e9ff4c41c2c4ea2af"
+    },
+    "train_sha256": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+    "lock_sha256": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+    "code": {
+      "gradmatch_omp.py": "65be1a45463bc94052dd505f3fb5676d9f6c0e04d23a55cced67e1a33811a938",
+      "experiment_io.py": "757234d00ed91fadb34533de24cfd39aad0c91d88dcaa4eae98d5a38cb85ed1c",
+      "gradmatch.py": "ffa73c4dc6ec13d0f71a4667f23c106ea245be21de9d338309eca67f30a42514",
+      "paired_training.py": "22045db0f4e7b9d1aa8ec56e88cf2f7237b817c43b4e01c98308d4421025bfaf"
+    }
+  },
+  "files": {
+    "checkpoint/config.json": "b11727d0f1a2a21725a8315e165c7d8035676386e9fa9a73025758368ec242ce",
+    "checkpoint/model.safetensors": "fb295972a63b414a558ba330ccc97b171d1e0f687fa3a72080ad1e1899b48277",
+    "checkpoint/tokenizer.json": "fe530b837c912faf33acd6b1a15a46234259519acb967ead693c692cc2e93647",
+    "checkpoint/tokenizer_config.json": "68acf857b869285d8c3ac2757ddd26e6f8030fb275d6800131521eb736084608",
+    "data.json": "b730b73ec79a39d681067cc707d4678512c1f88fb1c4736d61563c9690f556dd",
+    "gradients.npy": "9aa7d7ec68c421b2f829a3cbab868470e8ed072d9c3ca188350bde87b8da7148",
+    "scorer.json": "afeda564931dc76b6da3667828b998a7fb4b5e59df1c8db160c9939b56582492",
+    "selected_ids.json": "857150aa535e7d29369c9fc01a7c07420e7c42330c988b5c3ae06d5c1e39d921",
+    "selection.json": "c7ff7614eaff462f7e15a714f5f1a57afe8b5dc997661ff60565b390a94a2486",
+    "weights.json": "2ad55eb1a65199fcbe3eb1f0f19f5a04575298511bdb7bf325351d10b17c5375"
+  }
+}
