@@ -1,5 +1,6 @@
 """Scorer, gradient extraction, timed OMP and paired evaluation for static GradMatch."""
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -14,13 +15,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from experiment_io import dump, sha256, mapped_baseline, verify_predictions
 
 
+SOURCE_FILES = ('gradmatch.py', 'gradmatch_omp.py', 'paired_training.py', 'experiment_io.py')
+
+
+def normalize_config(cfg):
+    cfg = copy.deepcopy(cfg)
+    if cfg['mode'] not in ('technical', 'feasibility', 'series'):
+        raise ValueError('Unknown run mode')
+    if cfg['mode'] == 'technical':
+        cfg['selection']['limit'] = cfg['pilot']['limit']
+    elif cfg['selection']['limit'] is not None:
+        raise ValueError('Full-size runs require selection.limit=null')
+    return cfg
+
+
 def fingerprint(cfg, seed, train_file):
     keys = ('model', 'model_revision', 'dataset', 'dataset_revision', 'train_file', 'text_column',
             'label_column', 'max_length', 'num_labels', 'dtype', 'attention', 'learning_rate',
             'weight_decay', 'batch_size', 'fraction', 'expected_train_size', 'device', 'expected_gpu')
     return dict(seed=seed, training={k:cfg['training'][k] for k in keys},
         selection=cfg['selection'], train_sha256=sha256(train_file), lock_sha256=cfg['training']['lock_sha256'],
-        code={p.name:sha256(p) for p in Path(__file__).parent.glob('*.py')})
+        code={name:sha256(Path(__file__).parent/name) for name in SOURCE_FILES})
 
 
 def seal(out, key):
@@ -183,10 +198,11 @@ def comparison(cfg, out):
     dump(out/'comparison.json',dict(status='ok',primary_epoch=cfg['epochs'],pairs=pairs,summary=summary))
 
 
-def run(cfg, cfg_path, out, report):
+def run(cfg, out, report):
+    cfg = normalize_config(cfg)
+    cfg_path = out/'config.json'
+    dump(cfg_path, cfg)
     from huggingface_hub import hf_hub_download, snapshot_download
-    if cfg['mode'] not in ('technical','feasibility','series'):
-        raise ValueError('Unknown run mode')
     if cfg['mode']=='series' and str(cfg['pilot']['seed']) not in cfg.get('selection_cache',{}):
         raise ValueError('Series requires the successful feasibility selection cache')
     t = cfg['training']
@@ -238,7 +254,7 @@ def main():
     parser.add_argument('config',type=Path); parser.add_argument('output',type=Path)
     parser.add_argument('--stage',choices=['prepare','select']); parser.add_argument('--seed',type=int)
     parser.add_argument('--model'); parser.add_argument('--train')
-    args = parser.parse_args(); cfg=json.loads(args.config.read_text())
+    args = parser.parse_args(); cfg=normalize_config(json.loads(args.config.read_text()))
     os.environ['CUDA_VISIBLE_DEVICES']=cfg['training']['visible_device']
     args.output.mkdir(parents=True,exist_ok=True)
     if args.stage=='prepare':
@@ -248,7 +264,7 @@ def main():
     report=dict(status='running',stage='preflight',config=cfg); start=time.monotonic()
     dump(args.output/'run.json',report)
     try:
-        run(cfg,args.config,args.output,report)
+        run(cfg,args.output,report)
         report.update(status='ok',stage='complete')
     except BaseException as error:
         report.update(status='failed',error=str(error)); raise

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import types
 import unittest
 from unittest.mock import patch
 import numpy as np
@@ -13,7 +14,7 @@ sys.path.insert(0,str(ROOT/'methods'))
 from gradmatch_omp import class_gradients, omp_v1, quotas, select
 from paired_training import align_weights, weighted_ce
 from experiment_io import mapped_baseline, dump, sha256
-from gradmatch import restore, seal, comparison
+from gradmatch import restore, seal, comparison, normalize_config, SOURCE_FILES
 
 
 def module(name,path):
@@ -124,6 +125,67 @@ class ArchiveTests(unittest.TestCase):
 
 
 class LifecycleTests(unittest.TestCase):
+    def test_cli_and_child_stages_apply_pilot_limit(self):
+        import gradmatch
+        cfg=json.loads((ROOT/'configs/gradmatch.json').read_text())
+        cfg['pilot']['limit']=137
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);config=root/'input.json';dump(config,cfg)
+            for stage,handler in ((None,'run'),('prepare','prepare'),('select','select_stage')):
+                args=['gradmatch.py',str(config),str(root/'output')]
+                if stage:args.extend(['--stage',stage,'--seed','42'])
+                with patch.object(sys,'argv',args),patch.object(gradmatch,handler) as invoked:
+                    gradmatch.main()
+                self.assertEqual(invoked.call_args.args[0]['selection']['limit'],137)
+            self.assertIsNone(json.loads(config.read_text())['selection']['limit'])
+
+    def test_runner_passes_effective_config_to_children(self):
+        import gradmatch
+        cfg=json.loads((ROOT/'configs/gradmatch.json').read_text())
+        cfg['pilot']['limit']=137
+        hub=types.SimpleNamespace(snapshot_download=lambda *a,**kw:'model',hf_hub_download=lambda *a,**kw:'train')
+        with tempfile.TemporaryDirectory() as directory:
+            out=Path(directory);config=out/'input.json';dump(config,cfg)
+            with patch.dict(sys.modules,{'huggingface_hub':hub}),patch.object(gradmatch,'mapped_baseline'),patch.object(gradmatch,'fingerprint',return_value={}),patch.object(gradmatch,'seal'),patch.object(gradmatch.subprocess,'run') as child:
+                gradmatch.run(cfg,out,{})
+            for call in child.call_args_list[:2]:
+                child_config=json.loads(Path(call.args[0][3]).read_text())
+                self.assertEqual(child_config['selection']['limit'],137)
+            training=json.loads((out/'training-config.json').read_text())
+            self.assertEqual(training['selection_limit'],137)
+            self.assertEqual(training['technical_batches'],cfg['pilot']['training_batches'])
+            self.assertIsNone(json.loads(config.read_text())['selection']['limit'])
+
+    def test_full_runs_reject_selection_limit(self):
+        cfg=json.loads((ROOT/'configs/gradmatch.json').read_text())
+        for mode in ('feasibility','series'):
+            cfg['mode']=mode
+            self.assertIsNone(normalize_config(cfg)['selection']['limit'])
+            cfg['selection']['limit']=137
+            with self.assertRaisesRegex(ValueError,'Full-size runs'):normalize_config(cfg)
+            cfg['selection']['limit']=None
+        cfg['mode']='typo'
+        with self.assertRaisesRegex(ValueError,'Unknown run mode'):normalize_config(cfg)
+
+    def test_cache_fingerprint_is_portable_but_checks_relevant_code(self):
+        import gradmatch
+        import shutil
+        cfg=json.loads((ROOT/'configs/gradmatch.json').read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);train=root/'train';train.write_bytes(b'train fixture')
+            packed=root/'packed';packed.mkdir()
+            for name in SOURCE_FILES:shutil.copy(ROOT/'methods'/name,packed/name)
+            expected=gradmatch.fingerprint(cfg,42,train)
+            with patch.object(gradmatch,'__file__',str(packed/'gradmatch.py')):
+                self.assertEqual(expected,gradmatch.fingerprint(cfg,42,train))
+                (packed/'unrelated.py').write_text('unrelated')
+                self.assertEqual(expected,gradmatch.fingerprint(cfg,42,train))
+                for name in SOURCE_FILES:
+                    source=packed/name;original=source.read_bytes()
+                    source.write_bytes(original+b'\n# changed\n')
+                    self.assertNotEqual(expected,gradmatch.fingerprint(cfg,42,train))
+                    source.write_bytes(original)
+
     def test_cache_requires_complete_hash_verified_selection(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);source=root/'source';source.mkdir()
@@ -151,11 +213,14 @@ class LifecycleTests(unittest.TestCase):
         book=builder.build();self.assertEqual(book,json.loads((ROOT/'notebooks/kaggle-gradmatch.ipynb').read_text()))
         scope={}
         for cell in book['cells'][1:-1]:exec(''.join(cell['source']),scope)
+        self.assertEqual(set(SOURCE_FILES),{name for name in scope['SOURCES'] if name.endswith('.py')})
         with tempfile.TemporaryDirectory() as directory:
             scope['CONFIG']['output_root']=directory
+            scope['CONFIG']['pilot']['limit']=137
             with patch('platform.system',return_value='NotLinux'):
                 with self.assertRaisesRegex(RuntimeError,'Expected Kaggle'):exec(''.join(book['cells'][-1]['source']),scope)
             out=next(Path(directory).glob('gradmatch-*'))
+            self.assertEqual(json.loads((out/'config.json').read_text())['selection']['limit'],137)
             self.assertEqual(json.loads((out/'bootstrap.json').read_text())['status'],'failed')
 
 

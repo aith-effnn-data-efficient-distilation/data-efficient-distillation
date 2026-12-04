@@ -23,14 +23,12 @@ def execute():
         (boot/name).write_text(source)
     sys.path.insert(0,str(boot))
     from experiment_io import dump, sha256, mapped_baseline
+    from gradmatch import normalize_config
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(BASELINE_ZIP))) as archive:
         archive.extractall(boot)
     for spec in cfg['training']['baselines'].values():
         spec['root']=str(boot/spec['root'])
-    if cfg['mode']=='technical':
-        cfg['selection']['limit']=cfg['pilot']['limit']
-    elif cfg['selection']['limit'] is not None:
-        raise ValueError('Full-size runs require selection.limit=null')
+    cfg=normalize_config(cfg)
     report=dict(status='running',stage='preflight',config=cfg,source_sha256={n:sha256(boot/n) for n in SOURCES})
     dump(output/'config.json',cfg); dump(output/'bootstrap.json',report)
     # Persist the exact executable sources and lock along with every saved output.
