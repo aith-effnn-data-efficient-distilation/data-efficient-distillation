@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "measured_s": [
+    0.4414064160000635,
+    0.33732912900006795,
+    0.33506648800005223,
+    0.3376227310000104
+  ],
+  "batches_per_checkpoint": 4210,
+  "checkpoints": 5,
+  "projected_t4_hours": 5.924304599691849,
+  "spent_t4_hours": 0.5647088796297709,
+  "total_projected_t4_hours": 6.4890134793216205,
+  "backend": "cuda",
+  "full_shape_repeat_partial_and_scaling_checks": "passed",
+  "gradient_dimension": 12976128,
+  "peak_gpu_bytes": 853540864,
+  "allocated_gpus": 2
+}

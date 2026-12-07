@@ -1,0 +1,17 @@
+{
+  "status": "over_budget",
+  "measured_s": [
+    5.538148051000007,
+    5.43553908399997,
+    5.434594786000048,
+    5.431106511999985
+  ],
+  "batches_per_checkpoint": 4210,
+  "checkpoints": 20,
+  "projected_t4_hours": 381.48596152818124,
+  "spent_t4_hours": 0.19653201818466187,
+  "total_projected_t4_hours": 381.6824935463659,
+  "gradient_dimension": 12976128,
+  "peak_gpu_bytes": 3746562048,
+  "allocated_gpus": 2
+}

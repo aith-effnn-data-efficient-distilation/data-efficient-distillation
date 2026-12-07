@@ -1,0 +1,72 @@
+{
+  "status": "interim_reported_metrics",
+  "source_kind": "transcription_of_rendered_kaggle_comparison_json",
+  "kaggle_version": 379126326,
+  "kaggle_url": "https://www.kaggle.com/code/avxofi/less-feasibility/output?scriptVersionId=379126326",
+  "source_file": "less-68z92zw3/full/training/comparison.json",
+  "kaggle_report_status": "ok",
+  "kaggle_runtime_s": 7583.1,
+  "primary_epoch": 5,
+  "pair_seeds": [
+    42
+  ],
+  "training_size": 6734,
+  "population_size": 67349,
+  "baseline_file": "results/semdedup/baseline/42-random.json",
+  "baseline_sha256": "3f249370f10e468f4aa3780a9b0287e8ad23627779f62e0eb30c170c23052d97",
+  "submitted_notebook_sha256": "78c13a3dfebd4701635c81814b19deb549e3717df21bc41dbefae3e4be6e8b2c",
+  "raw_v4_artifacts_downloaded": false,
+  "predictions_independently_recomputed": false,
+  "v4_manifest_verified": false,
+  "limitation": "The complete comparison JSON was read through the Kaggle rendered viewer. LESS absolute metrics below are derived from its deltas and the unchanged archived Random. Original predictions, selected IDs and full manifest have not yet been downloaded or independently verified.",
+  "pairs": [
+    {
+      "seed": 42,
+      "epoch": 1,
+      "random": {
+        "accuracy": 0.9162844036697247,
+        "macro_f1": 0.9162446399648432
+      },
+      "less_lite_derived": {
+        "accuracy": 0.5137614678899083,
+        "macro_f1": 0.3774784482758621
+      },
+      "delta_pp": {
+        "accuracy": -40.252293577981646,
+        "macro_f1": -53.87661916889811
+      }
+    },
+    {
+      "seed": 42,
+      "epoch": 3,
+      "random": {
+        "accuracy": 0.926605504587156,
+        "macro_f1": 0.9265993265993266
+      },
+      "less_lite_derived": {
+        "accuracy": 0.5011467889908257,
+        "macro_f1": 0.3513934985457139
+      },
+      "delta_pp": {
+        "accuracy": -42.54587155963303,
+        "macro_f1": -57.52058280536127
+      }
+    },
+    {
+      "seed": 42,
+      "epoch": 5,
+      "random": {
+        "accuracy": 0.9162844036697247,
+        "macro_f1": 0.9161917100151011
+      },
+      "less_lite_derived": {
+        "accuracy": 0.5619266055045872,
+        "macro_f1": 0.4707089967267296
+      },
+      "delta_pp": {
+        "accuracy": -35.43577981651376,
+        "macro_f1": -44.54827132883715
+      }
+    }
+  ]
+}

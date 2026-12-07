@@ -1,0 +1,105 @@
+{
+  "status": "over_budget",
+  "fingerprint": {
+    "training": {
+      "model": "answerdotai/ModernBERT-base",
+      "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+      "dataset": "nyu-mll/glue",
+      "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+      "train_file": "sst2/train-00000-of-00001.parquet",
+      "expected_train_size": 67349,
+      "text_column": "sentence",
+      "label_column": "label",
+      "num_labels": 2,
+      "max_length": 128,
+      "dtype": "float32",
+      "attention": "sdpa",
+      "fraction": 0.1,
+      "learning_rate": 2e-05,
+      "batch_size": 16,
+      "epochs": 5,
+      "weight_decay": 0.01,
+      "eval_epochs": [
+        1,
+        3,
+        5
+      ],
+      "pair_seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "lock_sha256": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+      "expected_gpu": "Tesla T4"
+    },
+    "selection": {
+      "author_commit": "8abf9628b9a814ac3045445eebc8ba3c908fdc78",
+      "reference_per_class": 16,
+      "warmup_fraction": 0.05,
+      "warmup_epochs": 4,
+      "lora_r": 128,
+      "lora_alpha": 512,
+      "lora_dropout": 0.1,
+      "lora_target_modules": [
+        "attn.Wqkv",
+        "attn.Wo"
+      ],
+      "modules_to_save": [
+        "head",
+        "classifier"
+      ],
+      "learning_rate": 2e-05,
+      "weight_decay": 0.0,
+      "adam_betas": [
+        0.9,
+        0.999
+      ],
+      "adam_eps": 1e-08,
+      "warmup_ratio": 0.03,
+      "micro_batch_size": 1,
+      "gradient_accumulation_steps": 32,
+      "max_grad_norm": 1.0,
+      "projection_dim": 8192,
+      "projection_seed": 0,
+      "projection_model_id": 0,
+      "projection_block_size": 128,
+      "projection_batch_size": 16,
+      "projection_dtype": "float16",
+      "limit": null
+    },
+    "train_sha256": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+    "selection_lock_sha256": "d5b68945adad29d00d76d452bee9348d21656061c5b518a891b5f9a00a20e3c6",
+    "code": {
+      "less.py": "e247ba06b3aa3e653a9ec3bdf9e11c1866a6296354f6a9dc54daa54cc633e02c",
+      "less_selection.py": "18d46f9d94cf297f3e09cce3a4261665d265c201054e77ff9bdbcf5b881821db",
+      "trak_projector.py": "9a55cf36d84bf334057c6d25d7a78977885c06f6917ea4a9a51ea2385e20ab8f",
+      "paired_training.py": "22045db0f4e7b9d1aa8ec56e88cf2f7237b817c43b4e01c98308d4421025bfaf",
+      "experiment_io.py": "757234d00ed91fadb34533de24cfd39aad0c91d88dcaa4eae98d5a38cb85ed1c"
+    }
+  },
+  "files": {
+    "bootstrap.json": "b2d4b253738397f11f8ed39372b7dda69441fad4342b50e3b4171e89f94b4cc8",
+    "config.json": "5bc49db197f38c36b88b7e4a4bb2b1086ffe039b6ea608117da446ccc4cd8a4d",
+    "inputs.json": "aaaba11fa30ff1e6c05294de59bb62f587f973245e122a91244fb1d9df2dacfe",
+    "process.log": "9006ce765ef3a76742ab32f37a61920820c24028600f570931f0faaa54f787f1",
+    "projection-progress.json": "036b61d94c5fb5eb2897dcc957c11d8704b266a99503789bf603787d85fd329e",
+    "projection-shape.json": "209c950d18d8404c47741d0f109ffc95c9004cf1c47efc7258feec1d78f05c70",
+    "projection.json": "487b3d8ebe1a4b4db4b6927b2395a3d5f5e006a32425845abb07099bde161644",
+    "run.json": "0ccebec2b0a6f3ae3676789925643ca96ea2f4bf0811d206bb6d8c84e2cb3c33",
+    "selection-pip.json": "c7a3beca9a48bbe58f861c1239f51599b7aee8313e34f4126539a202401f01ca",
+    "source/LESS-LICENSE": "7735771cbaf9bbaedc38935d08ae54b0f9ea0891d910bff6bb99e63e0e0dd8bc",
+    "source/TRAK-LICENSE": "7d440dbe4f37bed8e6dfbb03f675dcea78c4ae5c3f2f5aeebbf0b20f99f8729b",
+    "source/__pycache__/experiment_io.cpython-313.pyc": "6480b255537b6502894c234fd3115fb198460e73b67d0fd8b911eb03c8f272b6",
+    "source/__pycache__/less.cpython-313.pyc": "637328f0e391365d90d4840d9bcecd56f810052cee32798ed79ca7abcbcdc61e",
+    "source/experiment_io.py": "757234d00ed91fadb34533de24cfd39aad0c91d88dcaa4eae98d5a38cb85ed1c",
+    "source/kaggle.lock.txt": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+    "source/less-extra.lock.txt": "034095bafc4738af9e3ed7428f19f6d495a679947b66fef06829b4448969e8ab",
+    "source/less.py": "e247ba06b3aa3e653a9ec3bdf9e11c1866a6296354f6a9dc54daa54cc633e02c",
+    "source/less_selection.py": "18d46f9d94cf297f3e09cce3a4261665d265c201054e77ff9bdbcf5b881821db",
+    "source/paired_training.py": "22045db0f4e7b9d1aa8ec56e88cf2f7237b817c43b4e01c98308d4421025bfaf",
+    "source/trak_projector.py": "9a55cf36d84bf334057c6d25d7a78977885c06f6917ea4a9a51ea2385e20ab8f",
+    "training-pip.json": "bb5beb72ce25980982ff6e495f288a01d485de3266873ab17b0d5d3dc143c1a0"
+  }
+}

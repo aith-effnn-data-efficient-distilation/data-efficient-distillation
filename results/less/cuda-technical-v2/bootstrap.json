@@ -1,0 +1,11 @@
+{
+  "status": "budget_timeout",
+  "stage": "install:selection",
+  "environments": {},
+  "allocated_gpus": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "error": "Allocated GPU budget exhausted",
+  "spent_t4_hours": 9.259024284415776
+}
