@@ -24,7 +24,7 @@ def execute():
     for name,source in SOURCES.items():(boot/name).write_text(source)
     sys.path.insert(0,str(boot))
     from less import run_process,seal
-    from less_quota import control_budget
+    from less_quota import control_budget,training_command
     from experiment_io import dump,sha256,mapped_baseline
     report=dict(status='running',stage='preflight'); budget=None
     try:
@@ -66,7 +66,7 @@ def execute():
         report['environment']=dict(lock_sha256=sha256(lock),installed_versions=versions,install_s=time.monotonic()-before)
         path=output/'config.json';dump(path,cfg)
         report['stage']='select-and-train';dump(output/'run.json',report);print(report['stage'],flush=True)
-        call([python,'-I',str(boot/'less_quota.py'),str(path),str(output)])
+        call(training_command(python,boot,path,output))
         comparison=json.loads((output/'training/comparison.json').read_text())
         if comparison['status']!='ok':raise ValueError('Comparison incomplete')
         print(json.dumps(comparison),flush=True)

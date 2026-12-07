@@ -16,7 +16,7 @@ from unittest.mock import patch
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'methods'));sys.path.insert(0,str(ROOT/'scripts'))
-from less_quota import proportional_quotas,quota_selection,load_source,prepare,control_budget
+from less_quota import proportional_quotas,quota_selection,load_source,prepare,control_budget,training_command
 from build_less_quota_notebook import build
 
 
@@ -57,6 +57,42 @@ class QuotaTests(unittest.TestCase):
             self.assertAlmostEqual(control_budget(cfg).deadline,1000+.5*3600/2-120)
             cfg['runtime'].pop('started_at_unix')
             with self.assertRaises(ValueError):control_budget(cfg)
+
+    def test_direct_training_cli_rejects_before_side_effects(self):
+        cfg=json.loads((ROOT/'configs/less-quota-seed42.json').read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'config.json';output=Path(tmp)/'output'
+            for runtime in ({}, {'started_at_unix':time.time()-10000}):
+                with self.subTest(runtime=runtime):
+                    cfg['runtime']=runtime;path.write_text(json.dumps(cfg))
+                    result=subprocess.run([sys.executable,'-I',str(ROOT/'methods/less_quota.py'),str(path),str(output)],
+                                          cwd=ROOT,capture_output=True,text=True,timeout=10)
+                    self.assertEqual(result.returncode,2)
+                    self.assertIn('Standalone training is disabled',result.stderr)
+                    self.assertFalse(output.exists())
+
+    def test_prepare_only_cli_still_reproduces_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output=Path(tmp)/'selection'
+            subprocess.run([sys.executable,'-I',str(ROOT/'methods/less_quota.py'),
+                            str(ROOT/'configs/less-quota-seed42.json'),str(output),'--prepare-only'],
+                           cwd=ROOT,capture_output=True,text=True,check=True,timeout=10)
+            self.assertEqual((output/'selected_ids.json').read_bytes(),
+                             (ROOT/'results/less/quota-seed42/selection/42/selected_ids.json').read_bytes())
+
+    def test_internal_worker_passes_arguments_and_propagates_failure(self):
+        with tempfile.TemporaryDirectory(prefix='quota worker ') as tmp:
+            root=Path(tmp);config=root/'config.json';output=root/'result $file.json'
+            config.write_text(json.dumps({'marker':'expected'}))
+            module=root/'less_quota.py'
+            module.write_text('import json\ndef run(cfg, output):\n    output.write_text(json.dumps(cfg))\n')
+            command=training_command(sys.executable,root,config,output)
+            subprocess.run(command,check=True,capture_output=True,text=True,timeout=10)
+            self.assertEqual(json.loads(output.read_text()),{'marker':'expected'})
+            module.write_text('def run(cfg, output):\n    raise RuntimeError("worker failed")\n')
+            result=subprocess.run(command,capture_output=True,text=True,timeout=10)
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn('worker failed',result.stderr)
 
     @unittest.skipUnless(os.name=='posix', 'Process groups require POSIX')
     def test_watchdog_kills_training_descendant(self):

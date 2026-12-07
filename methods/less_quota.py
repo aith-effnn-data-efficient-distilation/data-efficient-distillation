@@ -131,6 +131,18 @@ def compare(cfg, output, original):
     dump(output/'comparison.json', dict(status='ok', seed=seed, primary_epoch=t['epochs'], pairs=pairs))
 
 
+def training_command(python, source_dir, config_path, output):
+    """Internal worker command; the bootstrap must supervise its process group."""
+    worker = (
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from less_quota import run\n"
+        "run(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]))\n"
+    )
+    return [str(python), '-I', '-c', worker, str(source_dir), str(config_path), str(output)]
+
+
 def run_training(args, log_path):
     # The notebook bootstrap owns the process group and the shared deadline.
     # Inherit that group so its timeout also terminates the training descendant.
@@ -164,6 +176,8 @@ def run(cfg, output):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('config',type=Path);parser.add_argument('output',type=Path)
     parser.add_argument('--prepare-only',action='store_true');args=parser.parse_args()
+    if not args.prepare_only:
+        parser.error('Standalone training is disabled; use the Kaggle notebook/bootstrap. '
+                     'Use --prepare-only for local selection.')
     cfg=json.loads(args.config.read_text())
-    if args.prepare_only: prepare(cfg,args.output)
-    else: run(cfg,args.output)
+    prepare(cfg,args.output)
