@@ -1,0 +1,17 @@
+{
+  "status": "complete_verified",
+  "notebook_sha256": "24276dbf4c15c636b893de319cb53b5f1c438d887736261e99f493c0bc520685",
+  "notebook_bytes": 854217,
+  "local_tests": 6,
+  "prelaunch_review": "passed; compressed transport preserves executable source and input bytes",
+  "kaggle_url": "https://www.kaggle.com/code/avxofi/less-lite-quota-seed42?scriptVersionId=379498380",
+  "observed_available_gpu_hours": 27,
+  "submission_error": null,
+  "kaggle_version": 379498380,
+  "observed_stage": "complete",
+  "submitted_notebook": "/tmp/less-quota-compact.ipynb",
+  "raw_archive_downloaded": true,
+  "output_root": "less-quota-aq7vd__d/",
+  "kaggle_runtime_display": "8m 34s",
+  "run_spent_t4_hours": 5.267831535922157
+}

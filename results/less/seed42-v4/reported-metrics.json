@@ -18,7 +18,7 @@
   "raw_v4_artifacts_downloaded": false,
   "predictions_independently_recomputed": false,
   "v4_manifest_verified": false,
-  "limitation": "The complete comparison JSON was read through the Kaggle rendered viewer. LESS absolute metrics below are derived from its deltas and the unchanged archived Random. Original predictions, selected IDs and full manifest have not yet been downloaded or independently verified.",
+  "limitation": "Historical snapshot before the background download completed. The following verification flags describe that earlier state; see diagnostics.json and README.md for the current verified archive analysis.",
   "pairs": [
     {
       "seed": 42,
@@ -68,5 +68,7 @@
         "macro_f1": -44.54827132883715
       }
     }
-  ]
+  ],
+  "historical_snapshot": true,
+  "superseded_by": "diagnostics.json"
 }
