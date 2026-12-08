@@ -8,7 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from experiment_io import load_baseline, sha256, verify_predictions
+from experiment_io import load_baseline, mapped_baseline, sha256, verify_predictions
 
 
 
@@ -28,6 +28,9 @@ def digest(data):
 
 
 def baseline_path(cfg, out, seed):
+    if "baselines" in cfg:
+        spec = cfg["baselines"][str(seed)]
+        return Path(spec["root"]) / spec["result"]
     mode = cfg.get("baseline_mode", "archived")
     if mode not in ("archived", "fresh"):
         raise ValueError("baseline_mode must be archived or fresh")
@@ -35,6 +38,8 @@ def baseline_path(cfg, out, seed):
 
 
 def read_baseline(cfg, out, seed):
+    if "baselines" in cfg:
+        return mapped_baseline(cfg, seed)
     path = baseline_path(cfg, out, seed)
     if cfg.get("baseline_mode", "archived") == "archived":
         return load_baseline(cfg["baseline_dir"], cfg, seed)
@@ -44,6 +49,24 @@ def read_baseline(cfg, out, seed):
         raise ValueError("Invalid fresh random baseline")
     verify_predictions(result, cfg)
     return result
+
+
+def align_weights(train_ids, selected, weights):
+    import math
+    if len(selected) != len(weights) or len(set(selected)) != len(selected):
+        raise ValueError("Invalid weight IDs")
+    if not set(selected).issubset(train_ids) or any(not math.isfinite(w) or w <= 0 for w in weights):
+        raise ValueError("Weights must be finite, positive and mapped to train IDs")
+    mapping = dict(zip(selected, weights, strict=True))
+    return [mapping[idx] for idx in train_ids if idx in mapping]
+
+
+def weighted_ce(logits, labels, weights):
+    import torch
+    if weights.shape != labels.shape or not torch.isfinite(weights).all() or not (weights > 0).all():
+        raise ValueError("Invalid batch weights")
+    losses = torch.nn.functional.cross_entropy(logits, labels, reduction="none")
+    return torch.dot(losses, weights / weights.sum())
 
 
 def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
@@ -61,27 +84,42 @@ def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
     device = torch.device(cfg["device"])
     assert torch.cuda.device_count() == 1 and torch.cuda.get_device_name(device) == cfg["expected_gpu"]
     train = pq.read_table(train_file).to_pydict()
-    val = pq.read_table(val_file).to_pydict()
+    technical = cfg.get("technical_batches", 0)
+    val = pq.read_table(val_file).to_pydict() if not technical else None
     train_ids = train["idx"]
     assert len(train_ids) == len(set(train_ids)) == cfg["expected_train_size"]
     k = int(cfg["fraction"] * len(train_ids))
     random_ids = np.random.default_rng(seed).choice(train_ids, k, replace=False).tolist()
     baseline = None
     selection_path = None
+    sample_weights = None
     if arm == "random":
         if cfg.get("baseline_mode", "archived") != "fresh":
             raise ValueError("Random training requires baseline_mode=fresh")
         selected = random_ids
-    elif arm == "semdedup":
+    elif arm in cfg.get("arms", {"semdedup": {}}):
         baseline = read_baseline(cfg, out, seed)
         selection_path = Path(cfg["selected_ids_path"].format(seed=seed, selection_dir=cfg["selection_dir"]))
         selected = json.loads(selection_path.read_text())
-        if val["idx"] != baseline["ids"] or val[cfg["label_column"]] != baseline["labels"]:
+        if not technical and (val["idx"] != baseline["ids"] or val[cfg["label_column"]] != baseline["labels"]):
             raise ValueError("Validation data differ from baseline")
         if random_ids != baseline["selected"]:
             raise ValueError("Random IDs differ from baseline")
     else:
         raise ValueError("Unknown training arm")
+    if technical:
+        limit = cfg["selection_limit"]
+        train = {key: values[:limit] for key, values in train.items()}
+        train_ids = train["idx"]
+        k = int(cfg["fraction"] * len(train_ids))
+    arm_config = cfg.get("arms", {}).get(arm, {})
+    weight_path = None
+    if arm_config.get("weighted"):
+        weight_path = Path(cfg["weights_path"].format(seed=seed, selection_dir=cfg["selection_dir"]))
+        raw = json.loads(weight_path.read_text())
+        if raw["ids"] != selected:
+            raise ValueError("Selection/weight ID order mismatch")
+        sample_weights = align_weights(train_ids, selected, raw["weights"])
     keep = set(selected)
     assert len(selected) == len(keep) == k and keep.issubset(train_ids)
     positions = [i for i, idx in enumerate(train_ids) if idx in keep]
@@ -91,11 +129,13 @@ def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
         labels = [data[cfg["label_column"]][i] for i in pos]
         def collate(batch):
             enc = tok.pad([{key: values[j] for key, values in tokens.items()} for j in batch], padding=True, return_tensors="pt")
+            if shuffle and sample_weights is not None:
+                enc["_sample_weights"] = torch.tensor([sample_weights[j] for j in batch], dtype=torch.float32)
             return enc, torch.tensor([labels[j] for j in batch])
         return DataLoader(range(len(pos)), batch_size=cfg["batch_size"], shuffle=shuffle, collate_fn=collate,
                           generator=torch.Generator().manual_seed(seed))
     training = loader(train, positions, True)
-    validation = loader(val, list(range(len(val["idx"]))), False)
+    validation = loader(val, list(range(len(val["idx"]))), False) if not technical else None
     model = AutoModelForSequenceClassification.from_pretrained(model_path, local_files_only=True,
         num_labels=cfg["num_labels"], dtype=getattr(torch, cfg["dtype"]), attn_implementation=cfg["attention"])
     weights = hashlib.sha256()
@@ -113,21 +153,31 @@ def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
     classes = list(range(cfg["num_labels"]))
     eval_epochs = cfg["eval_epochs"]
     assert sorted(set(eval_epochs)) == eval_epochs and 1 <= eval_epochs[0] and eval_epochs[-1] == cfg["epochs"]
-    labels_val = val[cfg["label_column"]]
-    assert len(labels_val) == len(set(val["idx"])) == cfg["validation_size"]
+    labels_val = val[cfg["label_column"]] if not technical else []
+    if not technical:
+        assert len(labels_val) == len(set(val["idx"])) == cfg["validation_size"]
     for epoch in range(1, cfg["epochs"] + 1):
         model.train()
         start = time.monotonic()
         for batch, labels in training:
             optim.zero_grad(set_to_none=True)
-            loss = model(**batch.to(device), labels=labels.to(device)).loss
+            batch_weights = batch.pop("_sample_weights", None)
+            if batch_weights is None:
+                loss = model(**batch.to(device), labels=labels.to(device)).loss
+            else:
+                logits = model(**batch.to(device)).logits
+                loss = weighted_ce(logits, labels.to(device), batch_weights.to(device))
             if not torch.isfinite(loss).item():
                 raise ValueError("Non-finite training loss")
             loss.backward()
             optim.step()
             steps += 1
+            if technical and steps >= technical:
+                break
         torch.cuda.synchronize(device)
         train_s += time.monotonic() - start
+        if technical:
+            break
         if epoch not in eval_epochs:
             continue
         evaluation_start = time.monotonic()
@@ -148,7 +198,8 @@ def train_arm(cfg, out, model_path, train_file, val_file, seed, arm):
                                 recall=recall_score(labels_val, predictions, labels=classes, average=None).tolist()))
     dump(out / f"{seed}-{arm}.json", dict(experiment=cfg["experiment"], seed=seed, arm=arm,
          selected=selected, steps=steps, init_sha256=weights.hexdigest(), gpu=torch.cuda.get_device_name(device),
-         ids=val["idx"], labels=labels_val, checkpoints=checkpoints, evaluation_s=evaluation_s,
+         ids=val["idx"] if not technical else [], labels=labels_val, technical=bool(technical), train_s=train_s,
+         weights_sha256=sha256(weight_path) if weight_path else None, checkpoints=checkpoints, evaluation_s=evaluation_s,
          selected_ids_sha256=sha256(selection_path) if selection_path else None,
          baseline_sha256=sha256(baseline_path(cfg, out, seed)) if baseline is not None else None), exclusive=True)
 

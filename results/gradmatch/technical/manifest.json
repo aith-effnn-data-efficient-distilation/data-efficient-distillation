@@ -1,0 +1,53 @@
+{
+  "source": "https://www.kaggle.com/code/avxofi/kaggle-gradmatch?scriptVersionId=377846414",
+  "script_version_id": 377846414,
+  "archive_sha256": "c6c1d9469868af49144a25e92c892220d189c0c3e65380d60b2ff930e2a35d7e",
+  "files": {
+    "bootstrap.json": "2d7be7e72c48c1c86684353b2e4d5c54ead036ccc06a588dcae94b0d138d9554",
+    "config.json": "817ae7f9bcf8b9c9b0ff87332e176a600cf803e8a9e62356b16aef113b1a9180",
+    "pip.json": "bb5beb72ce25980982ff6e495f288a01d485de3266873ab17b0d5d3dc143c1a0",
+    "process.log": "67f3f78700203003bc61f6cbd29f6fd7e698355c0ba0070324e573ce3092b78f",
+    "run.json": "71ec68d9497f38ea644a24808f078293df492cc74763daae8e7a2817a2e1db85",
+    "selection/42/data.json": "c577351bc5cc7330c7a0d2251430e1dbe4a1826987e17feeadedbb045faae31d",
+    "selection/42/manifest.json": "48025aaacbeaaca4838ddb411dc37babcb8a1e6617d1b11c47cdae299406d4ca",
+    "selection/42/scorer.json": "b0b50c94fec27d4008bc9254da341239ba7e409ac3ebc046509f0bc5bfc4c64c",
+    "selection/42/selected_ids.json": "cb101138b5043f120aa5100ca85d4734e04649e1dc564e131bdd016abe905e60",
+    "selection/42/selection.json": "55b8cf9b24f37ae153e3100ba012b35d28603880bac5fa9459c5db6c811160e1",
+    "selection/42/weights.json": "95022e42e2070da8558bb2696f1f8f2066a206abaf2f7ffb6c2617e9e68bfe48",
+    "source/CORDS-LICENSE": "770becc574c0d664d7e306d67ce69aca792d4a4c3d8e2bf46fa816fe0501c9b6",
+    "source/experiment_io.py": "757234d00ed91fadb34533de24cfd39aad0c91d88dcaa4eae98d5a38cb85ed1c",
+    "source/gradmatch.py": "ffa73c4dc6ec13d0f71a4667f23c106ea245be21de9d338309eca67f30a42514",
+    "source/gradmatch_omp.py": "65be1a45463bc94052dd505f3fb5676d9f6c0e04d23a55cced67e1a33811a938",
+    "source/kaggle.lock.txt": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+    "source/paired_training.py": "22045db0f4e7b9d1aa8ec56e88cf2f7237b817c43b4e01c98308d4421025bfaf",
+    "training-config.json": "3b2587b62bf668302f8601de0a33122d2622b9c329036da60e828107b2eb0476",
+    "training/42-gradmatch-unweighted.json": "d56b438c3abb22abd2385dda23571d04e7e7880b563f8868a16ac4d01cb9606b",
+    "training/42-gradmatch-weighted.json": "7415146f50ee67efda533470f5680863b1bce3a7cae541ee2f1dba63e3356eac"
+  },
+  "large_files": {
+    "selection/42/checkpoint/config.json": {
+      "sha256": "b11727d0f1a2a21725a8315e165c7d8035676386e9fa9a73025758368ec242ce",
+      "bytes": 1967
+    },
+    "selection/42/checkpoint/model.safetensors": {
+      "sha256": "4763f571be89b4f8df52139741283a012bdc607e42a658c8b02f1282c19715eb",
+      "bytes": 598439784
+    },
+    "selection/42/checkpoint/tokenizer.json": {
+      "sha256": "fe530b837c912faf33acd6b1a15a46234259519acb967ead693c692cc2e93647",
+      "bytes": 3583326
+    },
+    "selection/42/checkpoint/tokenizer_config.json": {
+      "sha256": "68acf857b869285d8c3ac2757ddd26e6f8030fb275d6800131521eb736084608",
+      "bytes": 378
+    },
+    "selection/42/gradients.npy": {
+      "sha256": "91ef664f05e2e9d662a113235b1172085752860e6be33b84be1b20faac6a3220",
+      "bytes": 3165332
+    },
+    "source/__pycache__/experiment_io.cpython-313.pyc": {
+      "sha256": "7a11dd6ec96d93cf23492e4acffd1f052b0386c5de095464eeb1d50679fa445d",
+      "bytes": 10335
+    }
+  }
+}

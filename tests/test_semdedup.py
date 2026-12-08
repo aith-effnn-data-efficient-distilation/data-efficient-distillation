@@ -92,6 +92,19 @@ class BaselineTests(unittest.TestCase):
             node.body=[n for n in node.body if not (isinstance(n,(ast.Assign,ast.AugAssign)) and 'evaluation_' in ast.unparse(n))]
             # One extra synchronization after predictions is a wall-clock measurement only.
             node.body=[n for n in node.body if not (isinstance(n,ast.Expr) and ast.unparse(n)=='torch.cuda.synchronize(device)')]
+            class UnweightedProduction(ast.NodeTransformer):
+                def visit_If(self, item):
+                    condition = ast.unparse(item.test)
+                    if condition == 'batch_weights is None':
+                        return item.body
+                    if condition == 'technical' or condition.startswith('technical and '):
+                        return None
+                    return self.generic_visit(item)
+                def visit_Assign(self, item):
+                    if any(isinstance(t, ast.Name) and t.id == 'batch_weights' for t in item.targets):
+                        return None
+                    return item
+            node = UnweightedProduction().visit(node)
             return ast.dump(node,include_attributes=False)
         self.assertEqual(loop(ROOT/'methods/paired_training.py'),loop(self.base/'source_runner.py'))
 
