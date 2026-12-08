@@ -1,0 +1,80 @@
+{
+  "status": "ok",
+  "primary_epoch": 5,
+  "pairs": [
+    {
+      "seed": 42,
+      "epoch": 1,
+      "delta_pp": {
+        "accuracy": -40.252293577981646,
+        "macro_f1": -53.87661916889811
+      }
+    },
+    {
+      "seed": 42,
+      "epoch": 3,
+      "delta_pp": {
+        "accuracy": -42.54587155963303,
+        "macro_f1": -57.52058280536127
+      }
+    },
+    {
+      "seed": 42,
+      "epoch": 5,
+      "delta_pp": {
+        "accuracy": -35.43577981651376,
+        "macro_f1": -44.54827132883715
+      }
+    }
+  ],
+  "summary": {
+    "1": {
+      "accuracy": {
+        "mean": -40.252293577981646,
+        "sample_sd": null,
+        "wins": 0,
+        "ties": 0,
+        "losses": 1
+      },
+      "macro_f1": {
+        "mean": -53.87661916889811,
+        "sample_sd": null,
+        "wins": 0,
+        "ties": 0,
+        "losses": 1
+      }
+    },
+    "3": {
+      "accuracy": {
+        "mean": -42.54587155963303,
+        "sample_sd": null,
+        "wins": 0,
+        "ties": 0,
+        "losses": 1
+      },
+      "macro_f1": {
+        "mean": -57.52058280536127,
+        "sample_sd": null,
+        "wins": 0,
+        "ties": 0,
+        "losses": 1
+      }
+    },
+    "5": {
+      "accuracy": {
+        "mean": -35.43577981651376,
+        "sample_sd": null,
+        "wins": 0,
+        "ties": 0,
+        "losses": 1
+      },
+      "macro_f1": {
+        "mean": -44.54827132883715,
+        "sample_sd": null,
+        "wins": 0,
+        "ties": 0,
+        "losses": 1
+      }
+    }
+  }
+}

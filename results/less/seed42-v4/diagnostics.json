@@ -1,0 +1,322 @@
+{
+  "archive_name": "results (11).zip",
+  "archive_root": "less-68z92zw3/",
+  "manifest_sha256": "25c1c159051bc897efe13c8de1a59b9344f92de3b34562dd1794557fd42ec44c",
+  "verified_manifest_entries": 75,
+  "verified_files": {
+    "bootstrap.json": "30d25ddbd3da8e41e29d429f586fadce59729e7b6b4564d77d2d7314f661bdea",
+    "config.json": "c2fb1110783d5fd87fa4ca6de6e8d0ae0e8c00609dfbe7ed84357b1f52dbdfe0",
+    "fast-jl/build.json": "f7676f01ddd7f688d6d2107dc93d84841e30be39e7aa57fa025a0f45e269fea8",
+    "fast-jl/src/MANIFEST.in": "63d64f68d70238acef816d7a7c8b1e98b05cdd674f22d3e2aba9891c4f3fc4b8",
+    "fast-jl/src/PKG-INFO": "9774b2f36887c0025b7cf59906efcf00268d5bd596f6f453bdd5309199e0497f",
+    "fast-jl/src/README.rst": "234ae613da77044e9726c224a47445faf97fbe1114c48418edc19f3f7cfa58ba",
+    "fast-jl/src/build/lib.linux-x86_64-cpython-313/fast_jl.cpython-313-x86_64-linux-gnu.so": "5b59990baeb0b51070a65559401710934b2ef2266d242ccf4da485533ac3e43f",
+    "fast-jl/src/build/temp.linux-x86_64-cpython-313/.ninja_deps": "805289dc56e7fe8b88eae40311dc8706db2fc466d8725919a0ba0b6e10af13ac",
+    "fast-jl/src/build/temp.linux-x86_64-cpython-313/.ninja_log": "0a4c74b37c69e64400234eace96fb617413b3e3585a36a362e40f2c63d9e0dcd",
+    "fast-jl/src/build/temp.linux-x86_64-cpython-313/build.ninja": "c46caa1bc47587996d935ff1f900230c4bf9b8f4fac4030053ea432d7ea66251",
+    "fast-jl/src/build/temp.linux-x86_64-cpython-313/fast_jl.o": "be91653bd25334915bf42222db8d9918c64332cb7e08cd252f2842247bdae404",
+    "fast-jl/src/data_loading.cuh": "0a9fa99a669044e1099cc4b5d2bf0bd9516a36f5ca116ebbec6b4f4914165181",
+    "fast-jl/src/error_handling.cuh": "e77c03e251b6be98005d981d368677ab9d0fee560a8c9f9b5dd9309b0ad93f4a",
+    "fast-jl/src/fast_jl.cpython-313-x86_64-linux-gnu.so": "5b59990baeb0b51070a65559401710934b2ef2266d242ccf4da485533ac3e43f",
+    "fast-jl/src/fast_jl.cu": "fbeb69e2864a85a6b3aaac6819bfdf16d72470cf39b7c8b459a3bd0a5cad6071",
+    "fast-jl/src/fast_jl_kernel.cuh": "3fda2aec0634793bd202e1e05548d05cebec9432203d1a52f669e8e58d77ae7a",
+    "fast-jl/src/random.cuh": "0ff33f3018c3e6069d4ea8bfc1f1760287826f36735349b5b7f11cb5114b8f6b",
+    "fast-jl/src/setup.cfg": "1c473cbaee8da5fc46e7f0158794af5cea4414c34a3cf3f180c2001f5e38bd3e",
+    "fast-jl/src/setup.py": "4d079b9e80fe0a8251392911705140a0d64b64a3714d8b170fcaf3455b54f2dc",
+    "fast-jl/src/types.cuh": "91be6d6d6919b0dc9038d7f3a2f353808bec1cd96ba8809ee0f02542b9e89580",
+    "full/config.json": "d5d857ca10d4b09cabc153232caa28f0ffcb4416cf053b8210ba38be73690854",
+    "full/inputs.json": "4a4f885dc301bb32bcedc71ba10de7f49d496dc914afe331515e4a4a60553662",
+    "full/process.log": "378359bbd83828672facff47e6df38c152787989d96d970d82ef9a6fc90b5103",
+    "full/run.json": "1a71383f5359af85dff0bdf7fd24696030b955a203132a763c5df0af846fc8f5",
+    "full/selection/42/candidate_ids.json": "173501d7a33188e1abe5fbc57e6da773d3ff71f48cc5553aaf231822373897d2",
+    "full/selection/42/checkpoints/epoch-1.pt": "ff753ad225ddaae918ed9946645cb44beea1eb9a2eab29bfe79cdcc73248686f",
+    "full/selection/42/data.json": "c9676aa5730c65d90f14383f00381f04a30c8ed73ff4afcfd54e9bbc47dbd929",
+    "full/selection/42/projected/epoch-1-candidates.npy": "52ce58789f349f0132100b4fc158fdcb9ac2cf4219f6ee1a526e672c662db67c",
+    "full/selection/42/projected/epoch-1-reference.npy": "415c3b0ea3695ae27d76717b282d364d35aaae26a46ae63cc591a16bf8645cc0",
+    "full/selection/42/reference_ids.json": "812a0440e7d90703f80ad2402edad12da9feeb5d38eef2f5c1757ff5349616ce",
+    "full/selection/42/scorer.json": "b62db739fb984ff1524b314b7b3bcf36647cd05955edddf4fae07715ec17ef60",
+    "full/selection/42/scores.npy": "8b32a13cff2d22cca529452de520c0c0bee067ed0a1f474debb9327c49e560a3",
+    "full/selection/42/selected_ids.json": "f4d401290ea7a33efea3b9b2245e8e445be8a2206b49e844e9d9360d641c1923",
+    "full/selection/42/selection.json": "39a51192ce7210ff6333d532b500c15040813f287d1a4a1f8e2b8cac5fd2fd3b",
+    "full/selection/42/warmup_ids.json": "51c03b3157e91066ca520822bf4988d400df2dd75262e049e6dff4e8143a4cd0",
+    "full/training/42-less.json": "b95cd0ae2b9e80c91496c09e45ac073abd39dda0f1d872a7625a4ea36689ae0b",
+    "full/training/comparison.json": "3fcab2d6557366240cd8b9543acd79997e5b518e1445610b7856b7a4ba029adf",
+    "full/training-config.json": "1d7572832395462afea6e20cebb219977ab06749304921c116c4849d3b6c47e4",
+    "pilot/config.json": "c2fb1110783d5fd87fa4ca6de6e8d0ae0e8c00609dfbe7ed84357b1f52dbdfe0",
+    "pilot/forecast.json": "27fc19b923021f5bb518c62e8c47e32dc80963d401ca3872f36d12578d319200",
+    "pilot/inputs.json": "aaaba11fa30ff1e6c05294de59bb62f587f973245e122a91244fb1d9df2dacfe",
+    "pilot/process.log": "e9750904e732fe799a087db9b04b383a7d972d1728adc1a452880ac2764eee35",
+    "pilot/projection-progress.json": "1320b6b4ce8b4c6eefbb182dafa762efb88b15eac5d65580202238bf3e86d81c",
+    "pilot/projection-shape.json": "209c950d18d8404c47741d0f109ffc95c9004cf1c47efc7258feec1d78f05c70",
+    "pilot/projection.json": "666d1b9bcc3c0b41a907953fc83931d9a123b321d731023352b33bd054159e42",
+    "pilot/run.json": "be5472b096453458500ca7b217374ddadb56c474a12ccfb9fa945ac8914a0bd5",
+    "pilot/selection/42/candidate_ids.json": "27c303323422865b2ef7980ee325537fe4927258b60e2d483a6cde23e7a36db8",
+    "pilot/selection/42/checkpoints/epoch-1.pt": "e911c82dc458a369609c82d95d5679c86a0cb72d536910761646f328c3e5c3e9",
+    "pilot/selection/42/data.json": "b7675cc89fd0579797ceb1b628ac214a086877a90c7beecc9c3b26a8595f6b48",
+    "pilot/selection/42/projected/epoch-1-candidates.npy": "819268c61449ddb30f8a53c8f7a9f770af3c45573772eaa71b1d0b14f8eb22bf",
+    "pilot/selection/42/projected/epoch-1-reference.npy": "59e71245f9c19aa6e46957a410d10c01846bba6825caf1762717a9b053b590ec",
+    "pilot/selection/42/reference_ids.json": "821a24a23e088c1a36075867033423047c59be1056d4ce3040cc39d7a77bdecc",
+    "pilot/selection/42/scorer.json": "e46cc90e34d6e54a7e0a7e4626b98c26352cde37cbdbe035b996fdbaf241d69b",
+    "pilot/selection/42/scores.npy": "fd7b992d35b7280db23818cc6dbba2e3aef088f3d945931616ace222a2cb9ee9",
+    "pilot/selection/42/selected_ids.json": "d6bbb4dcde0c802b249a9e22ed3315ac1dfdd736132f20151bd22fbb4f282356",
+    "pilot/selection/42/selection.json": "2bc8c0a62d6963a10fd201d92012150921a0c611c6fb233aaf8c65796361e54c",
+    "pilot/selection/42/warmup_ids.json": "3112a8f1373b78c4475a2519060cb86d5043b401f9ec6198619890f72fbe6405",
+    "pilot/training/42-less.json": "355117208925a354bc5cf8c39cfad8e66dd4ecfa9d1e7739efec4e74d62ea631",
+    "pilot/training-config.json": "081ad2538b60ad4cbe92a1ddf054d22500c505c5d22673b9fadef6e7d92c765a",
+    "process.log": "d9685702704def7d1cb753a1458785cca98938af1c13fbfc1f6be629d4239b51",
+    "run.json": "aff73457c16f12fe1ffd4340a84275a24a562e719ff1f4b22e47dc6fd327d2c3",
+    "selection-pip.json": "c7a3beca9a48bbe58f861c1239f51599b7aee8313e34f4126539a202401f01ca",
+    "source/LESS-LICENSE": "7735771cbaf9bbaedc38935d08ae54b0f9ea0891d910bff6bb99e63e0e0dd8bc",
+    "source/TRAK-LICENSE": "7d440dbe4f37bed8e6dfbb03f675dcea78c4ae5c3f2f5aeebbf0b20f99f8729b",
+    "source/__pycache__/experiment_io.cpython-313.pyc": "3df92c813645c85ccf0dc619299531611389bf38c1b9a4302c07a13a4ba04219",
+    "source/__pycache__/less.cpython-313.pyc": "6cfac923470fb7176352dd7a75594f9c27207b7b5fb55e983b6440fecfa13a52",
+    "source/experiment_io.py": "757234d00ed91fadb34533de24cfd39aad0c91d88dcaa4eae98d5a38cb85ed1c",
+    "source/kaggle.lock.txt": "895ed66193e1d22b094c6f95a94dd1a707745d2683800d813a0a807dc488b25f",
+    "source/less-extra.lock.txt": "034095bafc4738af9e3ed7428f19f6d495a679947b66fef06829b4448969e8ab",
+    "source/less.py": "f5280b54e809f75246ad8d64e237e092d8fdc985248b81da1af2535db2319b5f",
+    "source/less_cuda_build.py": "ef4be4da08ddbab2c331efdb2cdeec1c844b1c63e2ba3038300383be383d4491",
+    "source/less_selection.py": "65db88a233faf00eb9eb67643965be1e6e38e9f5e81b8c6afbc37d57a1a4465f",
+    "source/paired_training.py": "22045db0f4e7b9d1aa8ec56e88cf2f7237b817c43b4e01c98308d4421025bfaf",
+    "source/trak_projector.py": "dd6c60b773bcf88fa82de97c1486f2ca811de4c256f286e3eaf1bd0797b86401",
+    "training-pip.json": "bb5beb72ce25980982ff6e495f288a01d485de3266873ab17b0d5d3dc143c1a0"
+  },
+  "source_matches_current": {
+    "less_cuda_build.py": true,
+    "paired_training.py": true,
+    "trak_projector.py": true,
+    "less_selection.py": true,
+    "less.py": true,
+    "experiment_io.py": true
+  },
+  "class_counts": {
+    "population": {
+      "0": 29780,
+      "1": 37569
+    },
+    "candidate": {
+      "0": 29764,
+      "1": 37553
+    },
+    "reference": {
+      "0": 16,
+      "1": 16
+    },
+    "warmup": {
+      "0": 1493,
+      "1": 1872
+    },
+    "selected": {
+      "0": 6207,
+      "1": 527
+    },
+    "random": {
+      "0": 2981,
+      "1": 3753
+    }
+  },
+  "metrics": [
+    {
+      "arm": "less",
+      "epoch": 1,
+      "accuracy": 0.5137614678899083,
+      "macro_f1": 0.3774784482758621,
+      "recall": [
+        1.0,
+        0.04504504504504504
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          428,
+          0
+        ],
+        [
+          424,
+          20
+        ]
+      ],
+      "prediction_counts": [
+        852,
+        20
+      ]
+    },
+    {
+      "arm": "less",
+      "epoch": 3,
+      "accuracy": 0.5011467889908257,
+      "macro_f1": 0.35139349854571383,
+      "recall": [
+        1.0,
+        0.02027027027027027
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          428,
+          0
+        ],
+        [
+          435,
+          9
+        ]
+      ],
+      "prediction_counts": [
+        863,
+        9
+      ]
+    },
+    {
+      "arm": "less",
+      "epoch": 5,
+      "accuracy": 0.5619266055045872,
+      "macro_f1": 0.4707089967267296,
+      "recall": [
+        0.9953271028037384,
+        0.14414414414414414
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          426,
+          2
+        ],
+        [
+          380,
+          64
+        ]
+      ],
+      "prediction_counts": [
+        806,
+        66
+      ]
+    },
+    {
+      "arm": "random",
+      "epoch": 1,
+      "accuracy": 0.9162844036697247,
+      "macro_f1": 0.9162446399648432,
+      "recall": [
+        0.9112149532710281,
+        0.9211711711711712
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          390,
+          38
+        ],
+        [
+          35,
+          409
+        ]
+      ],
+      "prediction_counts": [
+        425,
+        447
+      ]
+    },
+    {
+      "arm": "random",
+      "epoch": 3,
+      "accuracy": 0.926605504587156,
+      "macro_f1": 0.9265993265993266,
+      "recall": [
+        0.9345794392523364,
+        0.918918918918919
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          400,
+          28
+        ],
+        [
+          36,
+          408
+        ]
+      ],
+      "prediction_counts": [
+        436,
+        436
+      ]
+    },
+    {
+      "arm": "random",
+      "epoch": 5,
+      "accuracy": 0.9162844036697247,
+      "macro_f1": 0.9161917100151011,
+      "recall": [
+        0.8995327102803738,
+        0.9324324324324325
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          385,
+          43
+        ],
+        [
+          30,
+          414
+        ]
+      ],
+      "prediction_counts": [
+        415,
+        457
+      ]
+    }
+  ],
+  "alignment": {
+    "candidate_ids_preserve_train_order": true,
+    "topk_exact": true,
+    "training_ids_exact": true,
+    "score_max_abs_error": 1.734723475976807e-17,
+    "cutoff_score": 0.014480970864831966,
+    "cutoff_gap": 1.0418068590763163e-06,
+    "candidate_norm_range": [
+      0.9999998807907104,
+      1.0000001192092896
+    ],
+    "reference_norm_range": [
+      0.9999999403953552,
+      1.0000001192092896
+    ]
+  },
+  "score_stats_by_class": {
+    "0": {
+      "n": 29764,
+      "mean": 0.008648278826373515,
+      "quantiles": [
+        -0.01697741499286162,
+        0.003750800119229578,
+        0.00872550634287755,
+        0.013578030543104802,
+        0.03788173205119638
+      ]
+    },
+    "1": {
+      "n": 37553,
+      "mean": -0.0009525865881396371,
+      "quantiles": [
+        -0.028641182063062244,
+        -0.00581665633749312,
+        -0.0010985237424455561,
+        0.0038782198468349195,
+        0.02359689931972052
+      ]
+    }
+  },
+  "reference_mean_norm": 0.14493541308434743,
+  "pairing": {
+    "initialization": "027ce1c097d1a95cd5cc77881fc88035a7cc9eabef19e8c124da356bf15688ce",
+    "baseline_sha256": "3f249370f10e468f4aa3780a9b0287e8ad23627779f62e0eb30c170c23052d97",
+    "train_sha256": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+    "validation_equal": true,
+    "steps": 2105
+  },
+  "contract_checks": {
+    "baseline_protocol_environment_manifest": true,
+    "split_order_reproduced": true,
+    "completed_full_run": true,
+    "comparison_and_previous_transcription_match": true
+  },
+  "coverage_limits": [
+    "One seed and one-checkpoint classification adaptation; not a general LESS result.",
+    "Archived labels/IDs and code trace checked; raw per-example gradients and CUDA projection not independently regenerated.",
+    "Class skew and prediction skew are observed together; causal contribution and origin of score skew remain untested."
+  ]
+}

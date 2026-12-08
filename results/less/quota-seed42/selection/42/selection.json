@@ -1,0 +1,33 @@
+{
+  "status": "ok",
+  "seed": 42,
+  "algorithm": "less_quota",
+  "quota_policy": "population_proportional",
+  "quotas": {
+    "0": 2978,
+    "1": 3756
+  },
+  "population_counts": {
+    "0": 29780,
+    "1": 37569
+  },
+  "selected": 6734,
+  "reference_excluded": true,
+  "original_overlap": 3505,
+  "selected_ids_sha256": "450a98ae7681691e86d9d924e508edd72158c519df0c28d9b24b344dd20104ba",
+  "source": {
+    "root": "results/less/seed42-v4/raw",
+    "manifest_sha256": "25c1c159051bc897efe13c8de1a59b9344f92de3b34562dd1794557fd42ec44c",
+    "files": {
+      "config": "full/config.json",
+      "data": "full/selection/42/data.json",
+      "scores": "full/selection/42/scores.npy",
+      "selection": "full/selection/42/selection.json",
+      "selected": "full/selection/42/selected_ids.json",
+      "result": "full/training/42-less.json"
+    }
+  },
+  "train_sha256": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+  "tie_rule": "descending score, ascending ID",
+  "quota_rounding": "largest integer remainders, ascending class on ties"
+}

@@ -1,0 +1,32 @@
+{
+  "status": "ok",
+  "seed": 42,
+  "algorithm": "less",
+  "budget": 102,
+  "selected": 102,
+  "candidate_count": 997,
+  "reference_count": 32,
+  "warmup_count": 49,
+  "score_row_ids": "candidate_ids.json",
+  "selection_rule": "global descending score, ascending train ID on ties",
+  "scores_sha256": "fd7b992d35b7280db23818cc6dbba2e3aef088f3d945931616ace222a2cb9ee9",
+  "selected_ids_sha256": "d6bbb4dcde0c802b249a9e22ed3315ac1dfdd736132f20151bd22fbb4f282356",
+  "checkpoint_weights": [
+    1.0
+  ],
+  "provenance": {
+    "seed": 42,
+    "author_commit": "8abf9628b9a814ac3045445eebc8ba3c908fdc78",
+    "train_sha256": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+    "config_sha256": "03ce80a59399b8869cc032c2a010237c882f052b8fdb8e0b8a3c870641a1fe0c",
+    "reference_ids_sha256": "821a24a23e088c1a36075867033423047c59be1056d4ce3040cc39d7a77bdecc",
+    "warmup_ids_sha256": "3112a8f1373b78c4475a2519060cb86d5043b401f9ec6198619890f72fbe6405",
+    "candidate_ids_sha256": "27c303323422865b2ef7980ee325537fe4927258b60e2d483a6cde23e7a36db8",
+    "source_sha256": {
+      "less_selection.py": "65db88a233faf00eb9eb67643965be1e6e38e9f5e81b8c6afbc37d57a1a4465f",
+      "trak_projector.py": "dd6c60b773bcf88fa82de97c1486f2ca811de4c256f286e3eaf1bd0797b86401"
+    },
+    "base_model": "answerdotai/ModernBERT-base",
+    "base_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8"
+  }
+}

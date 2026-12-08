@@ -1,0 +1,255 @@
+{
+  "status": "verified",
+  "kaggle_version": 379498380,
+  "archive_sha256": "3d5b67609acc58b6dda807c9289552f0ddacdbdadb13234d7d477e5a7cdf3cde",
+  "archive_root": "less-quota-aq7vd__d/",
+  "manifest_sha256": "12893c9a6dc3cad30ac142b2f25605527ebb795aac27a1a534cb5f7414b6f1f6",
+  "verified_manifest_entries": 22,
+  "source_matches": {
+    "less_quota.py": true,
+    "less.py": true,
+    "paired_training.py": true,
+    "experiment_io.py": true
+  },
+  "selected_ids_match_prepared": true,
+  "selected_class_counts": {
+    "0": 2978,
+    "1": 3756
+  },
+  "metrics": [
+    {
+      "arm": "quota",
+      "epoch": 1,
+      "accuracy": 0.6880733944954128,
+      "macro_f1": 0.6714757440772998,
+      "recall": [
+        0.9299065420560748,
+        0.45495495495495497
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          398,
+          30
+        ],
+        [
+          242,
+          202
+        ]
+      ],
+      "prediction_counts": [
+        640,
+        232
+      ]
+    },
+    {
+      "arm": "quota",
+      "epoch": 3,
+      "accuracy": 0.6857798165137615,
+      "macro_f1": 0.662284942132967,
+      "recall": [
+        0.9672897196261683,
+        0.4144144144144144
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          414,
+          14
+        ],
+        [
+          260,
+          184
+        ]
+      ],
+      "prediction_counts": [
+        674,
+        198
+      ]
+    },
+    {
+      "arm": "quota",
+      "epoch": 5,
+      "accuracy": 0.7247706422018348,
+      "macro_f1": 0.7183159254872402,
+      "recall": [
+        0.8925233644859814,
+        0.5630630630630631
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          382,
+          46
+        ],
+        [
+          194,
+          250
+        ]
+      ],
+      "prediction_counts": [
+        576,
+        296
+      ]
+    },
+    {
+      "arm": "random",
+      "epoch": 1,
+      "accuracy": 0.9162844036697247,
+      "macro_f1": 0.9162446399648432,
+      "recall": [
+        0.9112149532710281,
+        0.9211711711711712
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          390,
+          38
+        ],
+        [
+          35,
+          409
+        ]
+      ],
+      "prediction_counts": [
+        425,
+        447
+      ]
+    },
+    {
+      "arm": "random",
+      "epoch": 3,
+      "accuracy": 0.926605504587156,
+      "macro_f1": 0.9265993265993266,
+      "recall": [
+        0.9345794392523364,
+        0.918918918918919
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          400,
+          28
+        ],
+        [
+          36,
+          408
+        ]
+      ],
+      "prediction_counts": [
+        436,
+        436
+      ]
+    },
+    {
+      "arm": "random",
+      "epoch": 5,
+      "accuracy": 0.9162844036697247,
+      "macro_f1": 0.9161917100151011,
+      "recall": [
+        0.8995327102803738,
+        0.9324324324324325
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          385,
+          43
+        ],
+        [
+          30,
+          414
+        ]
+      ],
+      "prediction_counts": [
+        415,
+        457
+      ]
+    },
+    {
+      "arm": "global_less",
+      "epoch": 1,
+      "accuracy": 0.5137614678899083,
+      "macro_f1": 0.3774784482758621,
+      "recall": [
+        1.0,
+        0.04504504504504504
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          428,
+          0
+        ],
+        [
+          424,
+          20
+        ]
+      ],
+      "prediction_counts": [
+        852,
+        20
+      ]
+    },
+    {
+      "arm": "global_less",
+      "epoch": 3,
+      "accuracy": 0.5011467889908257,
+      "macro_f1": 0.35139349854571383,
+      "recall": [
+        1.0,
+        0.02027027027027027
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          428,
+          0
+        ],
+        [
+          435,
+          9
+        ]
+      ],
+      "prediction_counts": [
+        863,
+        9
+      ]
+    },
+    {
+      "arm": "global_less",
+      "epoch": 5,
+      "accuracy": 0.5619266055045872,
+      "macro_f1": 0.4707089967267296,
+      "recall": [
+        0.9953271028037384,
+        0.14414414414414414
+      ],
+      "confusion_true_rows_pred_columns": [
+        [
+          426,
+          2
+        ],
+        [
+          380,
+          64
+        ]
+      ],
+      "prediction_counts": [
+        806,
+        66
+      ]
+    }
+  ],
+  "paired_initialization_validation_steps": true,
+  "baseline_protocol_environment_verified": true,
+  "source_train_sha256_verified": true,
+  "raw_copies": [
+    "manifest.json",
+    "config.json",
+    "run.json",
+    "inputs.json",
+    "training-config.json",
+    "selection/42/selected_ids.json",
+    "selection/42/selection.json",
+    "training/42-less_quota.json",
+    "training/comparison.json"
+  ],
+  "limits": [
+    "One seed, exploratory class-quota intervention.",
+    "No stratified Random comparison; no proof of ranking benefit or sole cause of original degradation."
+  ]
+}
