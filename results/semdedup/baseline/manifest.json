@@ -1,0 +1,12 @@
+{
+  "source": "https://www.kaggle.com/code/avxofi/sst2-forgetting-epoch-study?scriptVersionId=377380941",
+  "script_version_id": 377380941,
+  "files": {
+    "42-random.json": "3f249370f10e468f4aa3780a9b0287e8ad23627779f62e0eb30c170c23052d97",
+    "43-random.json": "8fbca04284a293c23c8fbbfe12d3f1fb78f20b268ba4e9bdb4f8d9efa16a60f7",
+    "env.json": "0299c74858cfcffa805a2ff9a833fac930f841c052b3e8e01ddfd852b8e2d3eb",
+    "run.json": "0054792433a8b8b893c0b157234c7013f5211b2a9d20625f6f6fee0bc2a98b00",
+    "source.ipynb": "c13978aad4ab5ca3c3548b66902c85bf22859091d014fe701ce3c9751f9144a0",
+    "source_runner.py": "0a0bc7c78d0c548b0de92cf4b6285c768cb2c35f596d180fdf96e34b5384ff5e"
+  }
+}

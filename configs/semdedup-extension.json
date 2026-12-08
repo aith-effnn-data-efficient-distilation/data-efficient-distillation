@@ -1,0 +1,84 @@
+{
+  "selection": {
+    "dataset": "nyu-mll/glue",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "train_file": "sst2/train-00000-of-00001.parquet",
+    "text_column": "sentence",
+    "expected_train_size": 67349,
+    "limit": null,
+    "fraction": 0.1,
+    "seeds": [
+      44,
+      45,
+      46
+    ],
+    "encoder": "facebook/opt-125m",
+    "encoder_revision": "27dcfa74d334bc871f3234de431e71c6eeba5dd6",
+    "max_length": 2048,
+    "batch_sizes": [
+      32,
+      16,
+      8
+    ],
+    "dtype": "float32",
+    "attention": "sdpa",
+    "device": "cuda:0",
+    "visible_device": "0",
+    "expected_gpu": "Tesla T4",
+    "num_clusters": 64,
+    "niter": 20,
+    "nredo": 1,
+    "threads": 2,
+    "block_size": 1024,
+    "cache_dir": null,
+    "author_commit": "6b4194511202c29b0e1ac8c730996777449ea2a4"
+  },
+  "training": {
+    "python": "3.13",
+    "visible_device": "0",
+    "device": "cuda:0",
+    "expected_gpu": "Tesla T4",
+    "dataset": "nyu-mll/glue",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "subset": "sst2",
+    "model": "answerdotai/ModernBERT-base",
+    "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "train_file": "sst2/train-00000-of-00001.parquet",
+    "expected_train_size": 67349,
+    "limit": null,
+    "text_column": "sentence",
+    "label_column": "label",
+    "seed": 42,
+    "max_length": 128,
+    "num_labels": 2,
+    "dtype": "float32",
+    "attention": "sdpa",
+    "learning_rate": 2e-05,
+    "epochs": 5,
+    "batch_size": 16,
+    "fraction": 0.1,
+    "weight_decay": 0.01,
+    "validation_file": "sst2/validation-00000-of-00001.parquet",
+    "validation_size": 872,
+    "pair_seeds": [
+      44,
+      45,
+      46
+    ],
+    "eval_epochs": [
+      1,
+      3,
+      5
+    ],
+    "experiment": "sst2-semdedup-extension",
+    "baseline_dir": "results/semdedup/baseline",
+    "selected_ids_path": "{selection_dir}/{seed}/selected_ids.json",
+    "baseline_mode": "fresh"
+  },
+  "pilot": false,
+  "output_root": "/kaggle/working",
+  "pilot_settings": {
+    "limit": 1029,
+    "num_clusters": 8
+  }
+}
