@@ -1,0 +1,175 @@
+{
+  "loss": 0.35597115755081177,
+  "steps": 1263,
+  "accuracy": 0.8245412844036697,
+  "macro_f1": 0.824152533995516,
+  "confusion_matrix": [
+    [
+      339,
+      89
+    ],
+    [
+      64,
+      380
+    ]
+  ],
+  "recall_by_label": {
+    "0": 0.7920560747663551,
+    "1": 0.8558558558558559
+  },
+  "validation_rows": 872,
+  "method": "random",
+  "mode": "supervised",
+  "seed": 42,
+  "max_steps": null,
+  "selection_source": "saved",
+  "config": {
+    "model": "answerdotai/ModernBERT-base",
+    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "student_layers": 6,
+    "teacher_seed": 2026,
+    "epochs": 3,
+    "learning_rate": 2e-05,
+    "weight_decay": 0.01,
+    "batch_size": 16,
+    "max_length": 128,
+    "temperature": 2.0,
+    "distillation_weight": 0.5
+  },
+  "dataset": {
+    "dataset": "nyu-mll/glue",
+    "subset": "sst2",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c"
+  },
+  "source_commit": null,
+  "student_parameters": 69365762,
+  "training_code_sha256": {
+    "student.py": "adba646b14976f4aa63fd3049b1daf2c1c6b7a82fce3660c32550d3a954a4f33",
+    "training.py": "6e69a7b35a49bdb0c83e7c2daf441b5c832de16d96cfd8bc2d337717d3da6049"
+  },
+  "initial_weights_sha256": "14d90e201e5c5c955bd787b75a1a3af303e5b62d22ae44d6a8da433c7825926d",
+  "first_batch": {
+    "ids": [
+      47442,
+      46043,
+      56237,
+      7916,
+      19011,
+      57188,
+      63493,
+      32503,
+      10488,
+      44665,
+      1057,
+      47009,
+      14171,
+      8776,
+      58008,
+      22990
+    ],
+    "cuda_seed": 42,
+    "rng_sha256": {
+      "python": "21feb557e3da2a52be59d0a03105f7314322a903b4cca49a0e125c43cf2885d0",
+      "numpy": "a7f5f1d23152cfb723e961fc900954baa7f903054a4fa500eebefb5d5aff780b",
+      "torch_cpu": "d10efe7c747148687ade985bb835a9e2eb629aaf69607b13d8def8f74a22728a",
+      "torch_cuda": "aefdce03def94ffed42159e55677ec20e91200e1981f25b1f271b6fd99c3c263"
+    }
+  },
+  "hardware": {
+    "device": "cuda:0",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "cpu_threads": 2,
+    "gpu": "Tesla T4",
+    "gpu_memory_bytes": 15636037632,
+    "peak_allocated_bytes": 1438714880
+  },
+  "k": 6734,
+  "input_ids_sha256": "fb805046d338058cf2bf40f8f4a453e4dadafe28e4d0d2ffe032966e072834e7",
+  "selected_label_counts": {
+    "0": 2981,
+    "1": 3753
+  },
+  "teacher_checkpoint": null,
+  "teacher_preparation_s": null,
+  "epoch_metrics": [
+    {
+      "epoch": 1,
+      "steps": 421,
+      "train_s": 23.48991968400003,
+      "eval_s": 0.912963005999984,
+      "accuracy": 0.7763761467889908,
+      "macro_f1": 0.7713726381290311,
+      "confusion_matrix": [
+        [
+          274,
+          154
+        ],
+        [
+          41,
+          403
+        ]
+      ],
+      "recall_by_label": {
+        "0": 0.6401869158878505,
+        "1": 0.9076576576576577
+      },
+      "validation_rows": 872
+    },
+    {
+      "epoch": 2,
+      "steps": 842,
+      "train_s": 47.27285557800002,
+      "eval_s": 1.8404721019999783,
+      "accuracy": 0.8119266055045872,
+      "macro_f1": 0.8106355932203391,
+      "confusion_matrix": [
+        [
+          318,
+          110
+        ],
+        [
+          54,
+          390
+        ]
+      ],
+      "recall_by_label": {
+        "0": 0.7429906542056075,
+        "1": 0.8783783783783784
+      },
+      "validation_rows": 872
+    },
+    {
+      "epoch": 3,
+      "steps": 1263,
+      "train_s": 71.44297435500005,
+      "eval_s": 2.7954037429999516,
+      "accuracy": 0.8245412844036697,
+      "macro_f1": 0.824152533995516,
+      "confusion_matrix": [
+        [
+          339,
+          89
+        ],
+        [
+          64,
+          380
+        ]
+      ],
+      "recall_by_label": {
+        "0": 0.7920560747663551,
+        "1": 0.8558558558558559
+      },
+      "validation_rows": 872
+    }
+  ],
+  "time": {
+    "score_s": null,
+    "select_s": null,
+    "selection_stage_s": 0.13136160700003074,
+    "prep_s": 3.1277435079999805,
+    "train_s": 71.44390884100005,
+    "eval_s": 2.7954182269999706,
+    "T_s": null
+  }
+}

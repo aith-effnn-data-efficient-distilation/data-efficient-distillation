@@ -1,0 +1,49 @@
+{
+  "seed": 42,
+  "hybrid": {
+    "accuracy": 0.6674311926605505,
+    "macro_f1": 0.667179076819407,
+    "recall_by_label": {
+      "0": 0.6518691588785047,
+      "1": 0.6824324324324325
+    },
+    "selected_label_counts": {
+      "0": 2452,
+      "1": 4282
+    },
+    "confusion_matrix": [
+      [
+        279,
+        149
+      ],
+      [
+        141,
+        303
+      ]
+    ]
+  },
+  "random_removal": {
+    "accuracy": 0.5344036697247706,
+    "macro_f1": 0.4071484071484071,
+    "recall_by_label": {
+      "0": 0.07242990654205607,
+      "1": 0.9797297297297297
+    },
+    "selected_label_counts": {
+      "0": 2452,
+      "1": 4282
+    },
+    "confusion_matrix": [
+      [
+        31,
+        397
+      ],
+      [
+        9,
+        435
+      ]
+    ]
+  },
+  "delta_accuracy_hybrid_minus_control": 0.1330275229357799,
+  "delta_macro_f1_hybrid_minus_control": 0.2600306696709999
+}
