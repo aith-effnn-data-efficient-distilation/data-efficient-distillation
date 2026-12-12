@@ -19,7 +19,7 @@ def check_student_pair(baseline, result):
                 "training_code_sha256", "teacher_checkpoint", "teacher_preparation_s"):
         if baseline[key] != result[key]:
             raise ValueError(f"Student pair differs in {key}")
-    for key in ("device", "gpu", "gpu_memory_bytes", "torch", "cuda"):
+    for key in ("device", "gpu", "gpu_memory_bytes", "torch", "cuda", "cpu_threads"):
         if baseline["hardware"].get(key) != result["hardware"].get(key):
             raise ValueError(f"Student pair differs in {key}")
     if baseline["first_batch"]["rng_sha256"] != result["first_batch"]["rng_sha256"]:
@@ -43,6 +43,11 @@ def summarize(output):
     limit = random["max_steps"]
     if random["steps"] != (full_steps if limit is None else min(full_steps, limit)):
         raise ValueError("Student pair did not complete the expected number of steps")
+    if limit is None and any("epoch_metrics" in result for result in results.values()):
+        expected_epochs = list(range(1, random["config"]["epochs"] + 1))
+        for result in results.values():
+            if [entry["epoch"] for entry in result.get("epoch_metrics", [])] != expected_epochs:
+                raise ValueError("Missing epoch metrics")
     t_random, t_el2n = (report["time"]["T_s"] for report in (random, el2n))
     report = {
         "seed": random["seed"], "mode": random["mode"], "k": random["k"],
@@ -59,11 +64,18 @@ def summarize(output):
             raise ValueError("Matched random class counts differ from EL2N")
         report["delta_accuracy_vs_matched_random"] = el2n["accuracy"] - control["accuracy"]
         report["delta_macro_f1_vs_matched_random"] = el2n["macro_f1"] - control["macro_f1"]
+    if random.get("epoch_metrics") and el2n.get("epoch_metrics"):
+        report["epoch_deltas"] = [
+            {"epoch": left["epoch"], "delta_accuracy": right["accuracy"] - left["accuracy"],
+             "delta_macro_f1": right["macro_f1"] - left["macro_f1"]}
+            for left, right in zip(random["epoch_metrics"], el2n["epoch_metrics"])
+        ]
     for result in results.values():
         report[result["method"]] = {key: result[key] for key in
                                    ("accuracy", "macro_f1", "confusion_matrix", "recall_by_label",
                                     "loss", "steps", "time",
                                     "selected_label_counts", "hardware")}
+        report[result["method"]]["epoch_metrics"] = result.get("epoch_metrics", [])
     if "proxy_runs" in el2n:
         report["el2n"]["proxy_runs"] = el2n["proxy_runs"]
     summary = json.dumps(report, indent=2, allow_nan=False) + "\n"
@@ -80,11 +92,17 @@ def main():
     parser.add_argument("--seed", type=int, choices=[42, 43])
     parser.add_argument("--selection-pair", type=Path, help="Directory with random/ and el2n/ selection reports")
     parser.add_argument("--max-steps", type=int, help="Student pilot step limit")
+    parser.add_argument("--epochs", type=int, help="Override student training epochs")
+    parser.add_argument("--cpu-threads", type=int, help="Number of CPU threads")
     parser.add_argument("--proxy-seeds", type=int, nargs="+", help="Average EL2N scores over these proxy seeds")
     parser.add_argument("--matched-random", action="store_true", help="Add a random control with EL2N class counts")
     parser.add_argument("--teacher", type=Path, help="Teacher output directory")
     args = parser.parse_args()
     teacher_run = args.mode == "teacher"
+    if args.epochs is not None and (teacher_run or args.epochs < 1):
+        parser.error("--epochs requires student training and must be positive")
+    if args.cpu_threads is not None and args.cpu_threads < 1:
+        parser.error("--cpu-threads must be positive")
     if args.proxy_seeds is not None:
         if teacher_run or args.selection_pair is not None:
             parser.error("--proxy-seeds requires inline EL2N selection")
@@ -123,11 +141,15 @@ def main():
                             "HF_DATASETS_OFFLINE": "1", "TOKENIZERS_PARALLELISM": "false"}
         command = [sys.executable, "-m", "methods.el2n.student",
                    "--mode", args.mode, "--train", str(train)]
+        if args.cpu_threads is not None:
+            command += ["--cpu-threads", str(args.cpu_threads)]
         if teacher_run:
             subprocess.run(command + ["--output", str(args.output)], env=env, check=True)
             return
         args.output.mkdir(parents=True, exist_ok=False)
         command += ["--seed", str(args.seed), "--validation", str(validation)]
+        if args.epochs is not None:
+            command += ["--epochs", str(args.epochs)]
         if args.teacher:
             command += ["--teacher", str(args.teacher)]
         methods = ("random", "el2n") if args.seed == 42 else ("el2n", "random")

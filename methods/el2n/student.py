@@ -60,7 +60,8 @@ def selected_positions(train_ids, report, config, method, seed, *, saved):
 
 
 def execution_metadata(device):
-    info = {"device": str(device), "torch": torch.__version__, "cuda": torch.version.cuda}
+    info = {"device": str(device), "torch": torch.__version__, "cuda": torch.version.cuda,
+            "cpu_threads": torch.get_num_threads()}
     if device.type == "cuda":
         properties = torch.cuda.get_device_properties(device)
         info.update(gpu=properties.name, gpu_memory_bytes=properties.total_memory,
@@ -172,6 +173,7 @@ def run_student(train, validation, selection_config, config, device, args):
     reset_rng(args.seed, device)
     model = load_model(config, device, student=True)
     initial_weights = weights_sha256(model)
+    validation_tokens = tokenize(validation, tokenizer, config["max_length"])
     prepared = boundary(device)
     audit = {}
 
@@ -180,12 +182,27 @@ def run_student(train, validation, selection_config, config, device, args):
         if device.type == "cuda" and audit["cuda_seed"] != args.seed:
             raise RuntimeError("CUDA initial seed does not match the pair seed")
 
+    epoch_metrics = []
+    evaluation_s = 0.0
+
+    def evaluate_epoch(epoch, steps):
+        nonlocal evaluation_s
+        before = boundary(device)
+        train_s = before - prepared - evaluation_s
+        metrics = evaluate(model, validation_tokens, tokenizer, config, device, args.seed)
+        evaluation_s += boundary(device) - before
+        epoch_metrics.append({"epoch": epoch, "steps": steps,
+                              "train_s": train_s, "eval_s": evaluation_s, **metrics})
+
     training = train_model(model, rows, tokenizer, config, device, args.seed,
                            teacher_logits=logits_by_id, max_steps=args.max_steps,
-                           first_batch=audit_first_batch)
+                           first_batch=audit_first_batch, epoch_end=evaluate_epoch)
     finished = boundary(device)
-    metrics = evaluate(model, tokenize(validation, tokenizer, config["max_length"]),
-                       tokenizer, config, device, args.seed)
+    if epoch_metrics and epoch_metrics[-1]["steps"] == training["steps"]:
+        metrics = {k: v for k, v in epoch_metrics[-1].items()
+                   if k not in ("epoch", "steps", "train_s", "eval_s")}
+    else:
+        metrics = evaluate(model, validation_tokens, tokenizer, config, device, args.seed)
     evaluated = boundary(device)
     report = training | metrics | {
         "method": args.method, "mode": args.mode, "seed": args.seed, "max_steps": args.max_steps,
@@ -199,12 +216,13 @@ def run_student(train, validation, selection_config, config, device, args):
         "selected_label_counts": selected_label_counts,
         "teacher_checkpoint": teacher_report["checkpoint"] if teacher_report else None,
         "teacher_preparation_s": teacher_report["total_s"] if teacher_report else None,
+        "epoch_metrics": epoch_metrics,
         "time": {
             "score_s": selection["score_s"] if args.selection is None else None,
             "select_s": selection["select_s"] if args.selection is None else None,
             "selection_stage_s": selected - started, "prep_s": prepared - selected,
-            "train_s": finished - prepared, "eval_s": evaluated - finished,
-            "T_s": finished - started if args.selection is None else None,
+            "train_s": finished - prepared - evaluation_s, "eval_s": evaluated - finished + evaluation_s,
+            "T_s": finished - started - evaluation_s if args.selection is None else None,
         },
     }
     if "proxy_runs" in selection:
@@ -225,12 +243,14 @@ def main():
     parser.add_argument("--method", choices=["random", "el2n", "matched-random"])
     parser.add_argument("--selection", type=Path)
     parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--epochs", type=int, help="Override student training epochs")
+    parser.add_argument("--cpu-threads", type=int, help="Number of CPU threads")
     parser.add_argument("--proxy-seeds", type=int, nargs="+")
     parser.add_argument("--teacher", type=Path)
     args = parser.parse_args()
     if args.mode == "teacher":
         if any(x is not None for x in (args.validation, args.seed, args.method, args.selection,
-                                      args.max_steps, args.teacher, args.proxy_seeds)):
+                                      args.max_steps, args.teacher, args.proxy_seeds, args.epochs)):
             parser.error("Teacher training uses only the full train")
     else:
         if args.seed is None or args.method is None or args.validation is None:
@@ -249,12 +269,20 @@ def main():
             except ValueError as error:
                 parser.error(str(error))
     device = torch.device(args.device)
+    if args.cpu_threads is not None:
+        if args.cpu_threads < 1:
+            parser.error("--cpu-threads must be positive")
+        torch.set_num_threads(args.cpu_threads)
     if device.type == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable")
 
     from datasets import load_from_disk
 
     config = json.loads(TRAIN_CONFIG.read_text())
+    if args.epochs is not None:
+        if args.epochs < 1:
+            parser.error("--epochs must be positive")
+        config["epochs"] = args.epochs
     selection_config = json.loads(DEFAULT_CONFIG.read_text())
     if args.proxy_seeds is not None:
         selection_config["el2n"]["proxy_seeds"] = args.proxy_seeds

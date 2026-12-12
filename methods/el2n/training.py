@@ -93,13 +93,13 @@ def teacher_predictions(model, rows, tokenizer, config, device, seed):
 
 
 def train_model(model, rows, tokenizer, config, device, seed, *, teacher_logits=None, max_steps=None,
-                first_batch=None):
+                first_batch=None, epoch_end=None):
     model.train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=config["learning_rate"],
                                   weight_decay=config["weight_decay"])
     batches = loader(rows, tokenizer, config["batch_size"], seed=seed, shuffle=True)
     steps = 0
-    for _ in range(config["epochs"]):
+    for epoch in range(config["epochs"]):
         for ids, inputs, labels in batches:
             if steps == 0 and first_batch is not None:
                 first_batch(ids)
@@ -109,8 +109,13 @@ def train_model(model, rows, tokenizer, config, device, seed, *, teacher_logits=
             loss.backward()
             optimizer.step()
             steps += 1
-            if steps == max_steps:
+            if steps == max_steps and steps % len(batches) != 0:
                 return training_result(loss, steps)
+        if epoch_end is not None:
+            epoch_end(epoch + 1, steps)
+            model.train()
+        if steps == max_steps:
+            return training_result(loss, steps)
     return training_result(loss, steps)
 
 
