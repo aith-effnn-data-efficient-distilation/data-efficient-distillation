@@ -14,6 +14,7 @@ import torch
 from methods.el2n.run import (DEFAULT_CONFIG, input_ids_sha256, select, source_commit,
                                   source_sha256, subset_size, validate_proxy_seeds)
 from methods.el2n.series import FULL_TRAIN_SIZE
+from methods.el2n.trimmed import make_selection
 from methods.el2n.training import (boundary, evaluate, load_model, load_tokenizer, reset_rng,
                                        teacher_predictions, tokenize, train_model, weights_sha256)
 
@@ -157,6 +158,11 @@ def run_student(train, validation, selection_config, config, device, args):
             selection = select(train, args.method, selection_config, args.seed, matched_counts=matched_counts)
             selection.update(config=selection_config, source_commit=source_commit(), source_sha256=source_sha256(),
                              limit=None, cohort_seed=None, reference_sha256=file_sha256(args.selection))
+        elif args.method == "el2n-trimmed-random":
+            selected_positions(train_ids, selection, selection_config, "el2n", args.seed, saved=True)
+            selection = make_selection(train, selection, args.seed, args.removed_fraction,
+                                       file_sha256(args.selection))
+            selection.update(source_commit=source_commit(), source_sha256=source_sha256())
     selected = boundary(device)
     positions = selected_positions(train_ids, selection, selection_config, args.method, args.seed,
                                    saved=args.selection is not None)
@@ -240,8 +246,10 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--seed", type=int, choices=[42, 43])
-    parser.add_argument("--method", choices=["random", "el2n", "matched-random"])
+    parser.add_argument("--method", choices=["random", "el2n", "matched-random", "el2n-trimmed-random",
+                                             "el2n-random-removal-control"])
     parser.add_argument("--selection", type=Path)
+    parser.add_argument("--removed-fraction", type=float, help="Fraction of EL2N selection replaced by random examples")
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--epochs", type=int, help="Override student training epochs")
     parser.add_argument("--cpu-threads", type=int, help="Number of CPU threads")
@@ -250,7 +258,7 @@ def main():
     args = parser.parse_args()
     if args.mode == "teacher":
         if any(x is not None for x in (args.validation, args.seed, args.method, args.selection,
-                                      args.max_steps, args.teacher, args.proxy_seeds, args.epochs)):
+                                      args.max_steps, args.teacher, args.proxy_seeds, args.removed_fraction, args.epochs)):
             parser.error("Teacher training uses only the full train")
     else:
         if args.seed is None or args.method is None or args.validation is None:
@@ -261,6 +269,13 @@ def main():
             parser.error("--max-steps requires saved selections and must be positive")
         if args.method == "matched-random" and args.selection is None:
             parser.error("matched-random requires the saved EL2N selection")
+        if args.method == "el2n-random-removal-control" and args.selection is None:
+            parser.error("el2n-random-removal-control requires a saved control selection")
+        if args.method == "el2n-trimmed-random":
+            if args.selection is None or args.removed_fraction is None or not 0 < args.removed_fraction < 1:
+                parser.error("el2n-trimmed-random requires a saved EL2N selection and --removed-fraction in (0, 1)")
+        elif args.removed_fraction is not None:
+            parser.error("--removed-fraction requires el2n-trimmed-random")
         if args.proxy_seeds is not None:
             if args.method != "el2n" or args.selection is not None:
                 parser.error("--proxy-seeds requires inline EL2N selection")
