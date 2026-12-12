@@ -2,8 +2,8 @@ from importlib.util import find_spec
 from tempfile import TemporaryDirectory
 import unittest
 
-from experiments.el2n.run import select
-from experiments.el2n.scoring import score_train
+from methods.el2n.run import select
+from methods.el2n.scoring import score_train
 
 
 @unittest.skipUnless(all(find_spec(pkg) for pkg in ("torch", "transformers", "datasets")),

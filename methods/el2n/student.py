@@ -11,14 +11,14 @@ import random
 import numpy as np
 import torch
 
-from experiments.el2n.run import (DEFAULT_CONFIG, input_ids_sha256, select, source_commit,
+from methods.el2n.run import (DEFAULT_CONFIG, input_ids_sha256, select, source_commit,
                                   source_sha256, subset_size, validate_proxy_seeds)
-from experiments.el2n.series import FULL_TRAIN_SIZE
-from experiments.el2n.training import (boundary, evaluate, load_model, load_tokenizer, reset_rng,
+from methods.el2n.series import FULL_TRAIN_SIZE
+from methods.el2n.training import (boundary, evaluate, load_model, load_tokenizer, reset_rng,
                                        teacher_predictions, tokenize, train_model, weights_sha256)
 
 
-TRAIN_CONFIG = Path(__file__).with_name("training.json")
+TRAIN_CONFIG = Path(__file__).resolve().parents[2] / "configs/el2n/training.json"
 VALIDATION_SIZE = 872
 
 

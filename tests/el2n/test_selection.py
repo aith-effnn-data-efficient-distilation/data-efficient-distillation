@@ -6,9 +6,9 @@ import json
 
 import numpy as np
 
-from experiments.el2n.scoring import el2n_scores, top_ids
-from experiments.el2n.run import DEFAULT_CONFIG, cohort_positions, select, subset_size
-from experiments.el2n.series import summarize_pair
+from methods.el2n.scoring import el2n_scores, top_ids
+from methods.el2n.run import DEFAULT_CONFIG, cohort_positions, select, subset_size
+from methods.el2n.series import summarize_pair
 
 
 class SelectionTest(unittest.TestCase):
@@ -28,7 +28,7 @@ class SelectionTest(unittest.TestCase):
 
     def test_score_order_and_ties_use_original_ids(self):
         scores = {25: 0.5, 4: 0.1, 53: 1.1, 12: 0.5, 81: 0.2}
-        with patch("experiments.el2n.run.score_train", return_value=scores):
+        with patch("methods.el2n.run.score_train", return_value=scores):
             result = select(self.train, "el2n", self.config, 42)
         self.assertEqual(result["selected_ids"], [53, 12])
         self.assertEqual(result["selected_label_counts"], {1: 1, 0: 1})
@@ -57,7 +57,7 @@ class SelectionTest(unittest.TestCase):
         cohort = {key: [values[i] for i in positions] for key, values in self.train.items()}
         scores = dict.fromkeys(cohort["idx"], 0.25)
         hashes = set()
-        with patch("experiments.el2n.run.score_train", return_value=scores):
+        with patch("methods.el2n.run.score_train", return_value=scores):
             for seed in (42, 43):
                 for method in ("random", "el2n"):
                     report = json.loads(json.dumps(select(cohort, method, self.config, seed)))
@@ -94,7 +94,7 @@ class SelectionTest(unittest.TestCase):
             timings["proxy_train_s"] = 2.0
             return by_seed[seed]
 
-        with patch("experiments.el2n.run.score_train", side_effect=score) as mocked_score:
+        with patch("methods.el2n.run.score_train", side_effect=score) as mocked_score:
             result = select(self.train, "el2n", config, 99)
             self.assertEqual([call.args[2] for call in mocked_score.call_args_list], [42, 43, 44])
             self.assertEqual(result["selected_ids"], [81, 12])
@@ -108,7 +108,7 @@ class SelectionTest(unittest.TestCase):
 
     def test_score_report_keeps_old_fields_and_class_diagnostics(self):
         scores = {81: 0.2, 12: 0.5, 53: 1.1, 4: 0.1, 25: 0.5}
-        with patch("experiments.el2n.run.score_train", return_value=scores):
+        with patch("methods.el2n.run.score_train", return_value=scores):
             report = json.loads(json.dumps(select(self.train, "el2n", self.config, 42)))
         self.assertEqual(report["selected_ids"], [53, 12])
         self.assertEqual(report["selected_label_counts"], {"0": 1, "1": 1})
@@ -120,7 +120,7 @@ class SelectionTest(unittest.TestCase):
 
     def test_pair_summary_checks_same_inputs(self):
         scores = dict.fromkeys(self.train["idx"], 0.25)
-        with TemporaryDirectory() as tmp, patch("experiments.el2n.run.score_train", return_value=scores):
+        with TemporaryDirectory() as tmp, patch("methods.el2n.run.score_train", return_value=scores):
             path = Path(tmp)
             for method in ("random", "el2n"):
                 report = select(self.train, method, self.config, 42)
@@ -151,7 +151,7 @@ class SelectionTest(unittest.TestCase):
                     self.assertFalse((path / "pair.json").exists())
 
     def test_pilot_uses_revisions_verified_in_smoke(self):
-        report = Path(__file__).resolve().parents[3] / "docs/kaggle-smoke/smoke.json"
+        report = Path(__file__).resolve().parents[2] / "docs/kaggle-smoke/smoke.json"
         smoke = json.loads(report.read_text())["config"]
         config = json.loads(DEFAULT_CONFIG.read_text())
         for key in ["dataset", "dataset_revision", "subset"]:

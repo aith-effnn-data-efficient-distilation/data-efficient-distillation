@@ -11,10 +11,11 @@ from time import perf_counter
 
 import numpy as np
 
-from experiments.el2n.scoring import score_train, top_ids
+from methods.el2n.scoring import score_train, top_ids
 
 
-DEFAULT_CONFIG = Path(__file__).with_name("config.json")
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG = ROOT / "configs/el2n/config.json"
 
 
 def cohort_positions(size, limit, cohort_seed):
@@ -55,9 +56,9 @@ def source_commit():
 
 
 def source_sha256():
-    paths = ("pilot.sh", "run.py", "scoring.py", "series.py")
-    checksums = [hashlib.sha256(DEFAULT_CONFIG.with_name(name).read_bytes()).hexdigest()
-                 for name in paths]
+    paths = (ROOT / "scripts/el2n/pilot.sh", *(Path(__file__).with_name(name)
+             for name in ("run.py", "scoring.py", "series.py")))
+    checksums = [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]
     return hashlib.sha256("".join(checksums).encode()).hexdigest()
 
 

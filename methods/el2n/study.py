@@ -9,8 +9,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from experiments.el2n.run import validate_proxy_seeds
-from experiments.el2n.series import FULL_TRAIN_SIZE, load_selection_pair, prefetch
+from methods.el2n.run import validate_proxy_seeds
+from methods.el2n.series import FULL_TRAIN_SIZE, load_selection_pair, prefetch
 
 
 def check_student_pair(baseline, result):
@@ -121,7 +121,7 @@ def main():
         prefetch(train, None if teacher_run else validation)
         env = os.environ | {"CUDA_VISIBLE_DEVICES": "0", "HF_HUB_OFFLINE": "1",
                             "HF_DATASETS_OFFLINE": "1", "TOKENIZERS_PARALLELISM": "false"}
-        command = [sys.executable, "-m", "experiments.el2n.student",
+        command = [sys.executable, "-m", "methods.el2n.student",
                    "--mode", args.mode, "--train", str(train)]
         if teacher_run:
             subprocess.run(command + ["--output", str(args.output)], env=env, check=True)

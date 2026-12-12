@@ -11,22 +11,22 @@ from unittest.mock import patch
 
 class StudyTest(unittest.TestCase):
     def test_proxy_seeds_apply_only_to_inline_el2n(self):
-        from experiments.el2n.study import main
+        from methods.el2n.study import main
 
         with TemporaryDirectory() as tmp:
             output = Path(tmp) / "output"
             argv = ["study", "--mode", "supervised", "--output", str(output),
                     "--seed", "42", "--proxy-seeds", "42", "43", "44"]
-            with (patch("sys.argv", argv), patch("experiments.el2n.study.prefetch"),
-                  patch("experiments.el2n.study.subprocess.run") as run,
-                  patch("experiments.el2n.study.summarize")):
+            with (patch("sys.argv", argv), patch("methods.el2n.study.prefetch"),
+                  patch("methods.el2n.study.subprocess.run") as run,
+                  patch("methods.el2n.study.summarize")):
                 main()
             random, el2n = (call.args[0] for call in run.call_args_list)
             self.assertNotIn("--proxy-seeds", random)
             self.assertEqual(el2n[el2n.index("--proxy-seeds") + 1:], ["42", "43", "44"])
 
     def test_saved_selections_allow_all_training_steps(self):
-        from experiments.el2n.study import main
+        from methods.el2n.study import main
 
         with TemporaryDirectory() as tmp:
             pair = Path(tmp) / "pair"
@@ -44,17 +44,17 @@ class StudyTest(unittest.TestCase):
             el2n_report = pair / "el2n" / "selection.json"
             el2n_report.write_text(json.dumps(report | {"method": "el2n", "source_commit": "other"}),
                                    encoding="utf-8")
-            with (patch("sys.argv", argv), patch("experiments.el2n.study.prefetch") as prefetch,
+            with (patch("sys.argv", argv), patch("methods.el2n.study.prefetch") as prefetch,
                   redirect_stderr(StringIO()) as stderr, self.assertRaises(SystemExit) as error):
                 main()
             self.assertEqual(error.exception.code, 2)
             self.assertIn("Pair differs in source_commit", stderr.getvalue())
             prefetch.assert_not_called()
             el2n_report.write_text(json.dumps(report | {"method": "el2n"}), encoding="utf-8")
-            with (patch("sys.argv", argv), patch("experiments.el2n.study.FULL_TRAIN_SIZE", report["train_size"]),
-                  patch("experiments.el2n.study.prefetch"),
-                  patch("experiments.el2n.study.subprocess.run") as run,
-                  patch("experiments.el2n.study.summarize") as summarize):
+            with (patch("sys.argv", argv), patch("methods.el2n.study.FULL_TRAIN_SIZE", report["train_size"]),
+                  patch("methods.el2n.study.prefetch"),
+                  patch("methods.el2n.study.subprocess.run") as run,
+                  patch("methods.el2n.study.summarize") as summarize):
                 main()
             self.assertEqual(run.call_count, 2)
             for method, call in zip(("random", "el2n"), run.call_args_list):
@@ -69,8 +69,8 @@ class StudyTest(unittest.TestCase):
                      "Student training checks need the ML dependencies")
 class StudentTest(unittest.TestCase):
     def test_different_selection_orders_use_same_rows(self):
-        from experiments.el2n.run import input_ids_sha256
-        from experiments.el2n.student import selected_positions
+        from methods.el2n.run import input_ids_sha256
+        from methods.el2n.student import selected_positions
 
         ids = [30, 10, 20, 70]
         config = {"dataset": "test", "subset": "sst2", "dataset_revision": "revision", "fraction": 0.5}
@@ -91,7 +91,7 @@ class StudentTest(unittest.TestCase):
         import torch
         from torch.nn import functional as F
 
-        from experiments.el2n.training import class_diagnostics, classification_metrics, loss_for, teacher_batch
+        from methods.el2n.training import class_diagnostics, classification_metrics, loss_for, teacher_batch
 
         config = {"temperature": 2.0, "distillation_weight": 0.5}
         logits = torch.tensor([[0.1, 0.9], [0.5, 0.5]], requires_grad=True)
@@ -126,10 +126,10 @@ class StudentTest(unittest.TestCase):
         from tokenizers.models import WordLevel
         from transformers import ModernBertConfig, ModernBertForMaskedLM, PreTrainedTokenizerFast
 
-        from experiments.el2n.run import input_ids_sha256
-        from experiments.el2n.student import prepare_teacher, run_student, verify_teacher
-        from experiments.el2n.study import summarize
-        from experiments.el2n.training import load_model
+        from methods.el2n.run import input_ids_sha256
+        from methods.el2n.student import prepare_teacher, run_student, verify_teacher
+        from methods.el2n.study import summarize
+        from methods.el2n.training import load_model
 
         device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         with TemporaryDirectory() as tmp:
@@ -165,8 +165,8 @@ class StudentTest(unittest.TestCase):
             selection_config = dataset | {"fraction": 0.5, "el2n": config}
             teacher = root / "teacher"
             teacher.mkdir()
-            with (patch("experiments.el2n.student.FULL_TRAIN_SIZE", len(train)),
-                  patch("experiments.el2n.student.VALIDATION_SIZE", len(train)),
+            with (patch("methods.el2n.student.FULL_TRAIN_SIZE", len(train)),
+                  patch("methods.el2n.student.VALIDATION_SIZE", len(train)),
                   patch("builtins.print")):
                 prepare_teacher(train, dataset, config, device, teacher)
                 self.assertEqual(verify_teacher(teacher, ids, dataset, config)["train_size"], 4)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bash experiments/el2n/pilot.sh {4096|8192|full} NEW_OUTPUT_DIRECTORY [42|43]
+# Usage: bash scripts/el2n/pilot.sh {4096|8192|full} NEW_OUTPUT_DIRECTORY [42|43]
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -26,7 +26,7 @@ python -m pip --python "$venv_dir/bin/python" check
 export CUDA_VISIBLE_DEVICES=0
 python_bin="$venv_dir/bin/python"
 train_cache="$venv_dir/train"
-"$python_bin" -m experiments.el2n.series --prefetch "$train_cache"
+"$python_bin" -m methods.el2n.series --prefetch "$train_cache"
 export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
 input=(--cached-train "$train_cache")
 if [[ $size != full ]]; then
@@ -45,10 +45,10 @@ run_series() {
     fi
     pair="$output/$attempt/seed-$seed"
     for method in "${methods[@]}"; do
-      "$python_bin" -m experiments.el2n.run --method "$method" --seed "$seed" \
+      "$python_bin" -m methods.el2n.run --method "$method" --seed "$seed" \
         "${input[@]}" "$@" --output "$pair/$method" || return $?
     done
-    "$python_bin" -m experiments.el2n.series --pair "$pair" --train-cache "$train_cache" || return $?
+    "$python_bin" -m methods.el2n.series --pair "$pair" --train-cache "$train_cache" || return $?
   done
 }
 

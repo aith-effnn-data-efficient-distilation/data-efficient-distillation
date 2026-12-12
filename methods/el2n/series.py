@@ -5,7 +5,7 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from experiments.el2n.run import DEFAULT_CONFIG, cohort_positions, input_ids_sha256, subset_size
+from methods.el2n.run import DEFAULT_CONFIG, cohort_positions, input_ids_sha256, subset_size
 
 
 FULL_TRAIN_SIZE = 67349
