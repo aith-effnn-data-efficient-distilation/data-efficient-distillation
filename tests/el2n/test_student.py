@@ -10,6 +10,21 @@ from unittest.mock import patch
 
 
 class StudyTest(unittest.TestCase):
+    def test_epoch_and_thread_options_reach_both_students(self):
+        from methods.el2n.study import main
+
+        with TemporaryDirectory() as tmp:
+            argv = ["study", "--mode", "supervised", "--output", str(Path(tmp) / "output"),
+                    "--seed", "42", "--epochs", "3", "--cpu-threads", "2"]
+            with (patch("sys.argv", argv), patch("methods.el2n.study.prefetch"),
+                  patch("methods.el2n.study.subprocess.run") as run,
+                  patch("methods.el2n.study.summarize")):
+                main()
+            for call in run.call_args_list:
+                command = call.args[0]
+                self.assertEqual(command[command.index("--epochs") + 1], "3")
+                self.assertEqual(command[command.index("--cpu-threads") + 1], "2")
+
     def test_proxy_seeds_apply_only_to_inline_el2n(self):
         from methods.el2n.study import main
 
@@ -68,6 +83,46 @@ class StudyTest(unittest.TestCase):
 @unittest.skipUnless(all(find_spec(pkg) for pkg in ("torch", "transformers", "datasets")),
                      "Student training checks need the ML dependencies")
 class StudentTest(unittest.TestCase):
+    def test_epoch_evaluation_keeps_training_trajectory(self):
+        import torch
+        from types import SimpleNamespace
+        from methods.el2n.training import train_model, reset_rng
+
+        class Model(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.layer = torch.nn.Linear(1, 2)
+                self.dropout = torch.nn.Dropout(0.3)
+
+            def forward(self, input_ids, labels=None):
+                return SimpleNamespace(logits=self.layer(self.dropout(input_ids.float())))
+
+        class Tokenizer:
+            def pad(self, inputs, return_tensors):
+                from transformers import BatchEncoding
+                return BatchEncoding({"input_ids": torch.tensor([row["input_ids"] for row in inputs])})
+
+        rows = [{"idx": i, "label": i % 2, "input_ids": [i]} for i in range(4)]
+        config = {"epochs": 3, "batch_size": 2, "learning_rate": 0.001, "weight_decay": 0.01}
+        device = torch.device("cpu")
+        states, checkpoints = [], []
+        for with_callback in (False, True):
+            reset_rng(42, device)
+            model = Model()
+
+            def callback(epoch, steps):
+                model.eval()
+                with torch.no_grad():
+                    model(torch.ones((1, 1)))
+                checkpoints.append((epoch, steps))
+
+            train_model(model, rows, Tokenizer(), config, device, 42,
+                        epoch_end=callback if with_callback else None)
+            states.append(model.state_dict())
+        self.assertEqual(checkpoints, [(1, 2), (2, 4), (3, 6)])
+        for name in states[0]:
+            torch.testing.assert_close(states[0][name], states[1][name])
+
     def test_different_selection_orders_use_same_rows(self):
         from methods.el2n.run import input_ids_sha256
         from methods.el2n.student import selected_positions
