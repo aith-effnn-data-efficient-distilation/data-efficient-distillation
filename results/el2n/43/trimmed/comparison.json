@@ -1,0 +1,43 @@
+{
+  "seed": 43,
+  "removed_fraction": 0.2,
+  "removed_count": 1346,
+  "el2n": {
+    "accuracy": 0.4954128440366973,
+    "macro_f1": 0.3391754850088184,
+    "recall_by_label": {
+      "0": 1.0,
+      "1": 0.009009009009009009
+    },
+    "selected_label_counts": {
+      "0": 4170,
+      "1": 2564
+    }
+  },
+  "trimmed": {
+    "accuracy": 0.7350917431192661,
+    "macro_f1": 0.734384374682703,
+    "recall_by_label": {
+      "0": 0.6962616822429907,
+      "1": 0.7725225225225225
+    },
+    "selected_label_counts": {
+      "0": 4049,
+      "1": 2685
+    }
+  },
+  "random": {
+    "accuracy": 0.8061926605504587,
+    "macro_f1": 0.8055274399135373,
+    "recall_by_label": {
+      "0": 0.7616822429906542,
+      "1": 0.8490990990990991
+    },
+    "selected_label_counts": {
+      "0": 2942,
+      "1": 3792
+    }
+  },
+  "delta_accuracy_vs_el2n": 0.23967889908256879,
+  "delta_accuracy_vs_random": -0.07110091743119262
+}

@@ -1,0 +1,103 @@
+{
+  "loss": 0.5690974593162537,
+  "steps": 421,
+  "accuracy": 0.4690366972477064,
+  "macro_f1": 0.4571565715576483,
+  "confusion_matrix": [
+    [
+      140,
+      288
+    ],
+    [
+      175,
+      269
+    ]
+  ],
+  "recall_by_label": {
+    "0": 0.32710280373831774,
+    "1": 0.6058558558558559
+  },
+  "validation_rows": 872,
+  "method": "el2n",
+  "mode": "supervised",
+  "seed": 42,
+  "max_steps": null,
+  "selection_source": "saved",
+  "config": {
+    "model": "answerdotai/ModernBERT-base",
+    "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "student_layers": 6,
+    "teacher_seed": 2026,
+    "epochs": 1,
+    "learning_rate": 2e-05,
+    "weight_decay": 0.01,
+    "batch_size": 16,
+    "max_length": 128,
+    "temperature": 2.0,
+    "distillation_weight": 0.5
+  },
+  "dataset": {
+    "dataset": "nyu-mll/glue",
+    "subset": "sst2",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c"
+  },
+  "source_commit": "db089d3e909b4ab18a7e14189e62771bda9bb036",
+  "student_parameters": 69365762,
+  "training_code_sha256": {
+    "student.py": "e7312ea0ec7b094ab26de71657d3a16ead1d0a01ed7a90c1d9838586d8b0315c",
+    "training.py": "11a6a7f6cd33ebd95d14c97026630e3b7619cacefe52bd8fe5be35b6110ec068"
+  },
+  "initial_weights_sha256": "14d90e201e5c5c955bd787b75a1a3af303e5b62d22ae44d6a8da433c7825926d",
+  "first_batch": {
+    "ids": [
+      48101,
+      46688,
+      56920,
+      8304,
+      19467,
+      57683,
+      63319,
+      33279,
+      11177,
+      45436,
+      1121,
+      47675,
+      14868,
+      9286,
+      58442,
+      23717
+    ],
+    "cuda_seed": 42,
+    "rng_sha256": {
+      "python": "21feb557e3da2a52be59d0a03105f7314322a903b4cca49a0e125c43cf2885d0",
+      "numpy": "a7f5f1d23152cfb723e961fc900954baa7f903054a4fa500eebefb5d5aff780b",
+      "torch_cpu": "d10efe7c747148687ade985bb835a9e2eb629aaf69607b13d8def8f74a22728a",
+      "torch_cuda": "aefdce03def94ffed42159e55677ec20e91200e1981f25b1f271b6fd99c3c263"
+    }
+  },
+  "hardware": {
+    "device": "cuda:0",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "gpu_memory_bytes": 15636037632,
+    "peak_allocated_bytes": 1439828992
+  },
+  "k": 6734,
+  "input_ids_sha256": "fb805046d338058cf2bf40f8f4a453e4dadafe28e4d0d2ffe032966e072834e7",
+  "selected_label_counts": {
+    "0": 2210,
+    "1": 4524
+  },
+  "teacher_checkpoint": null,
+  "teacher_preparation_s": null,
+  "time": {
+    "score_s": null,
+    "select_s": null,
+    "selection_stage_s": 0.0902187859999799,
+    "prep_s": 2.789923952000038,
+    "train_s": 23.89339960000001,
+    "eval_s": 1.0750448659999847,
+    "T_s": null
+  }
+}
