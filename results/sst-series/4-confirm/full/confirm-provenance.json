@@ -1,0 +1,69 @@
+{
+  "study": "74b7c169c2b504932105a13d2de1e206594e088e0f11a16d3e696df6f7dd555d",
+  "pilot_seeds": [
+    42,
+    43,
+    44
+  ],
+  "pilot_sha256": {
+    "sentences": "490c830151f8bac49a055fb3465e1e3bb906e3ec46be0e526bd8bfe2d51fc8a2",
+    "hybrids": "939df659adb18f4b5b4e0e05b6e6f7970147a0ada6e091e1aa37567f0c34a701",
+    "signals": "535034c392a6210ce6b96d38cccfc65493b7213fea5e9e5b8aac8cb14290130b"
+  },
+  "ranking": [
+    [
+      0.008027522935779796,
+      "sentence"
+    ],
+    [
+      0.0026758409785932655,
+      "ccs"
+    ],
+    [
+      -0.00305810397553515,
+      "sentence-ccs"
+    ],
+    [
+      -0.011467889908256867,
+      "matched"
+    ],
+    [
+      -0.011467889908256904,
+      "ccs50"
+    ],
+    [
+      -0.012232415902140636,
+      "sentence-random"
+    ],
+    [
+      -0.01720183486238532,
+      "ccs25"
+    ],
+    [
+      -0.02025993883792047,
+      "ccs75"
+    ],
+    [
+      -0.027905198776758382,
+      "longest"
+    ],
+    [
+      -0.334480122324159,
+      "disagreement"
+    ],
+    [
+      -0.3776758409785933,
+      "disagreement-kd"
+    ],
+    [
+      -0.5363149847094801,
+      "rho"
+    ]
+  ],
+  "rule": "accuracy epoch 3 paired delta vs random; KD selectors compared to random-kd; random-kd is a control, not a selector",
+  "source_archives": [
+    "results_1_sentenced.zip",
+    "results_2_hybrids.zip",
+    "results_3_signals.zip"
+  ]
+}

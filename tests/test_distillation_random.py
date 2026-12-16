@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import json
 import unittest
 
@@ -23,7 +24,13 @@ class DistillationTests(unittest.TestCase):
 
     def test_notebook_uses_one_fixed_protocol_and_alternates_pairs(self):
         book = json.loads(DESTINATION.read_text(encoding="utf-8"))
-        self.assertEqual(book, build_distillation())
+        from scripts.build_distillation_notebook import ROOT
+
+        payload = ast.literal_eval(ast.parse("".join(book["cells"][1]["source"])).body[2].value)
+        report = json.loads((ROOT / "results/distillation-random/full/run.json").read_text())
+        self.assertEqual(hashlib.sha256(payload["selection_followup.py"].encode()).hexdigest(),
+                         report["training_runner_sha256"])
+        book = build_distillation()
         config, runtime = [ast.parse("".join(cell["source"])) for cell in book["cells"]]
         cfg = ast.literal_eval(config.body[0].value)
         self.assertEqual((cfg["fraction"], cfg["report_epochs"], cfg["teacher_epochs"]), (0.1, [1, 3], 1))

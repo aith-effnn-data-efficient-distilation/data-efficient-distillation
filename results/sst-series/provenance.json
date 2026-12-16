@@ -1,0 +1,96 @@
+{
+  "1-sentenced": {
+    "archive": "results_1_sentenced.zip",
+    "archive_sha256": "cecb470b3b0d8d9c21d886e91b7a7b077dff5b497985c9df909e61be0b29ff63",
+    "run_dir": "sentences-full",
+    "files": 18,
+    "omitted": [
+      {
+        "path": "__huggingface_repos__.json",
+        "bytes": 457,
+        "sha256": "6a694c077d66e9dfaea01d65c43bb48511cd9fdc554ddca16f72fc8f2a1928bc"
+      }
+    ],
+    "omitted_notes": "smoke outputs, experiment.log and __huggingface_repos__.json intentionally not copied; original archive sha256 recorded above"
+  },
+  "2-hybrids": {
+    "archive": "results_2_hybrids.zip",
+    "archive_sha256": "4d82dca5e0c0684862126dcb0f28ae1d5bd3038ca51effab754b974c9a418b17",
+    "run_dir": "hybrids-full",
+    "files": 21,
+    "omitted": [
+      {
+        "path": "__huggingface_repos__.json",
+        "bytes": 457,
+        "sha256": "abf6b8642d9c705c6406f1e966355954f8e09321b32364e85828f66eec37f854"
+      }
+    ],
+    "omitted_notes": "smoke outputs, experiment.log and __huggingface_repos__.json intentionally not copied; original archive sha256 recorded above"
+  },
+  "3-signals": {
+    "archive": "results_3_signals.zip",
+    "archive_sha256": "ab40cca19250eb4ed87e925a2ec26d47ba697b29c03b0c5908567ade8912e608",
+    "run_dir": "signals-full",
+    "files": 17,
+    "omitted": [
+      {
+        "path": "__huggingface_repos__.json",
+        "bytes": 457,
+        "sha256": "900b5013254de94800802af8d6d96703d4799c107d9da0c68a9b2f4fb29a7358"
+      },
+      {
+        "path": "signals-full/run-w97g6n34/full/signals.json",
+        "bytes": 9043556,
+        "sha256": "4432aa4cecf90a93ef07a6553b47ea8ace156786adc09968c34043614b9f2dc8"
+      },
+      {
+        "path": "signals-full/run-w97g6n34/pilot-signals.json",
+        "bytes": 10189289,
+        "sha256": "535034c392a6210ce6b96d38cccfc65493b7213fea5e9e5b8aac8cb14290130b"
+      }
+    ],
+    "omitted_notes": "smoke outputs, experiment.log and __huggingface_repos__.json intentionally not copied; original archive sha256 recorded above"
+  },
+  "4-confirm": {
+    "archive": "results_4.zip",
+    "archive_sha256": "1c3dabb3cb5b44417b79f5193f98a0c5f5dbd4aa6179231b11fd8d6fdf04aa36",
+    "run_dir": "confirm-fixed-full",
+    "files": 19,
+    "omitted": [
+      {
+        "path": "__huggingface_repos__.json",
+        "bytes": 457,
+        "sha256": "3ce5949c18c06512777a20068d6320bd6f02e7edc2ebf4516e442936615feea6"
+      }
+    ],
+    "omitted_notes": "smoke outputs, experiment.log and __huggingface_repos__.json intentionally not copied; original archive sha256 recorded above"
+  },
+  "5-sentence-kd": {
+    "archive": "results_5_sentence-kd.zip",
+    "archive_sha256": "66345d5156a623f4cff7b31b05391ec5bdbbfea068129c04ed483133de22c363",
+    "run_dir": "sentence-kd-full",
+    "files": 16,
+    "omitted": [
+      {
+        "path": "__huggingface_repos__.json",
+        "bytes": 457,
+        "sha256": "e6e97fecefe0581494ae7dbde03283f670e257f0169185bddecd165489c3daa9"
+      }
+    ],
+    "omitted_notes": "smoke outputs, experiment.log and __huggingface_repos__.json intentionally not copied; original archive sha256 recorded above"
+  },
+  "6-sentence-kd-confirm": {
+    "archive": "results_6_sentence_kd.zip",
+    "archive_sha256": "1b4dc7311ffec2d39fddfb4c9de0f81db26cbc3b3f066a23ea65b8d019aefe35",
+    "run_dir": "sentence-kd-confirm-full",
+    "files": 24,
+    "omitted": [
+      {
+        "path": "__huggingface_repos__.json",
+        "bytes": 457,
+        "sha256": "326a0d93e4a9384ebd58bc2a1ab8a414304b3b381f1b720bb6cf4a335a6d7e81"
+      }
+    ],
+    "omitted_notes": "smoke outputs, experiment.log and __huggingface_repos__.json intentionally not copied; original archive sha256 recorded above"
+  }
+}

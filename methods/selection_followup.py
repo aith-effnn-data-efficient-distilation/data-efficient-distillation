@@ -192,7 +192,7 @@ def run_arm(cfg, phase, seed, method, model_path, train_path, val_path, saved, o
 
 
 def run_study(config_path, cfg, out, saved_path, *, entry_path=None, schedule_for=None,
-              prepare_phase=None, supervision="gold_labels"):
+              prepare_phase=None, prepare_stage="teacher", supervision="gold_labels"):
     from huggingface_hub import hf_hub_download, snapshot_download
 
     entry = Path(entry_path or __file__).resolve()
@@ -236,7 +236,7 @@ def run_study(config_path, cfg, out, saved_path, *, entry_path=None, schedule_fo
             section = out / phase
             section.mkdir(exist_ok=True)
             if prepare_phase is not None and phase not in prepared_phases:
-                report["stage"] = f"{phase}/teacher"
+                report["stage"] = f"{phase}/{prepare_stage}"
                 write_json(path, report)
                 prepare_phase(phase, model, train, val, section)
                 prepared_phases.add(phase)

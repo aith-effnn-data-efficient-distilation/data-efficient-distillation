@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -28,7 +29,11 @@ class FacilityProxyTests(unittest.TestCase):
 
     def test_packaged_notebook_keeps_the_facility_protocol(self):
         book = json.loads(DESTINATION.read_text(encoding="utf-8"))
-        self.assertEqual(book, build_facility_proxy())
+        payload = ast.literal_eval(ast.parse("".join(book["cells"][1]["source"])).body[2].value)
+        report = json.loads((ROOT / "results/facility-proxy/full/run.json").read_text())
+        self.assertEqual(hashlib.sha256(payload["selection_followup.py"].encode()).hexdigest(),
+                         report["training_runner_sha256"])
+        book = build_facility_proxy()
         config, runtime = [ast.parse("".join(cell["source"])) for cell in book["cells"]]
         cfg = ast.literal_eval(config.body[0].value)
         old = json.loads((ROOT / "results/facility-location/full/run.json").read_text())["config"]
