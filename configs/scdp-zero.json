@@ -1,0 +1,29 @@
+{
+  "phase": "full",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+  ],
+  "arms": [
+    "scdp",
+    "scdp-kd"
+  ],
+  "scdp": {
+    "n_strata": 100,
+    "eps": 1e-05,
+    "max_iter": 1000,
+    "upper_factor": 1.0001,
+    "zero_policy": "separate"
+  },
+  "split_sha256": {
+    "train": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+    "validation": "a1371f3b3a7b0bcefa8388799a9359dc3ce76c349cc0079507a7991364fd2a9b"
+  },
+  "features_sha256": "69da705b97e282bb78d9cfde72d13b476c3812094f907a3788eaf5b4407c60fc"
+}

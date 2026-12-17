@@ -1,0 +1,23 @@
+{
+  "train_sha256": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+  "rows": 67349,
+  "scoring_s": 0.6454534250000279,
+  "distances_sha256": "d2241925fca453e3a39f0d5b6a5cb4b7240e935a0ef033006daf9335b2f6944c",
+  "diagnostics": {
+    "n_rows": 67349,
+    "n_features": 13774,
+    "nnz": 536572,
+    "iterations": 2,
+    "converged": true,
+    "final_shift": 3.0813302352481007e-06,
+    "eps": 1e-05,
+    "max_iter": 1000
+  },
+  "selector_sha256": "b7f68413ee549f84100275f06742fdc137bd7f714920f1ba7a86735fa11b174e",
+  "settings": {
+    "n_strata": 100,
+    "eps": 1e-05,
+    "max_iter": 1000,
+    "upper_factor": 1.0001
+  }
+}
