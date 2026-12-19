@@ -1,0 +1,24 @@
+{
+  "teacher_seed": 2026,
+  "teacher_epochs": 1,
+  "grouping": {
+    "window": 8,
+    "min_fragment": 4,
+    "min_fraction": 0.75
+  },
+  "rows": 67349,
+  "components": 33619,
+  "largest": 27,
+  "folds_sha256": "115bce5159a8201be06ff6969e316f47fbe508859bbe224b0eb4f280dd9b211c",
+  "sizes": [
+    33675,
+    33674
+  ],
+  "positives": [
+    18782,
+    18787
+  ],
+  "grouping_s": 0.7753254799999922,
+  "teacher_s": 999.673672828,
+  "teacher_binary_sha256": "6e7651508fa62ced2ab2fa5557b688a0e238cd0f1533b05e34352a93156ab57c"
+}

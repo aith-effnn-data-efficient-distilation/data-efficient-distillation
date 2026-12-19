@@ -1,0 +1,16 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "weights_sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+  "train_sha256": "66a253e67968acfabcbe49dbe9da964b42ac1c851c40ab760e8c8942efdb3229",
+  "npy_sha256": "09252578196e6098d6774ef49a9793b87be4e195c826c2f3eae3e9acdb7a05c5",
+  "shape": [
+    67349,
+    384
+  ],
+  "pooling": "mean_nonpad_L2",
+  "max_length": 256,
+  "batch": 256,
+  "device": "mps",
+  "seconds": 10.893411166034639
+}

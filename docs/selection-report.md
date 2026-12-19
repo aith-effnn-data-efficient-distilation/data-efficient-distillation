@@ -69,10 +69,10 @@
 | --- | --- |
 | K-Center | Две пары, шестислойный student, одинаковые метки и три эпохи. Средняя Δ accuracy после третьей эпохи −1,43 п.п. [Код](../methods/kcenter.py) · [Артефакты](../results/selection-followup/full/run.json) |
 | TF-IDF со стратами | Три пары в том же протоколе. Δ accuracy +1,64 п.п. после первой эпохи и −1,49 п.п. после третьей. [Код](../methods/selection_followup.py) · [Артефакты](../results/selection-followup/full/run.json) |
-| EL2N | Есть код отбора и парного обучения. В просмотренной ветке нет опубликованных метрик или файлов завершённого прогона, поэтому итог не включён в сравнение. [Ветка на db089d3](https://github.com/aith-effnn-data-efficient-distilation/data-efficient-distillation/tree/db089d3/experiments/el2n) |
+| EL2N | Позднее в main опубликованы результаты. После трёх эпох на seed 42 и 43 средняя разница к Random составила −32,57 п.п. accuracy. [Аудит EL2N и контрольных вариантов](report/main-series.md) · [Общий отчёт](research-report.md) |
 | Cleanlab | В проверенных ветках подтверждён только план метода и зависимость среды. Код отбора и результаты прогона не найдены. [Описание метода](https://github.com/aith-effnn-data-efficient-distilation/data-efficient-distillation/blob/de5751a/docs/data-selection.md) |
 
-Для закрытия статусов EL2N и Cleanlab нужны ссылка на результат, метрики того же validation, версия кода и параметры student, число эпох и seeds, парный Random, хеш или список train ID и раздельное время подготовки, отбора и обучения. До получения этих сведений выводы ниже относятся к опубликованным прогонам.
+Для подтверждения результата Cleanlab нужны ссылка на результат, метрики того же validation, версия кода и параметры student, число эпох и seeds, парный Random, хеш или список train ID и раздельное время подготовки, отбора и обучения. До получения этих сведений выводы ниже относятся к опубликованным прогонам.
 
 ### Полная ModernBERT-base в `main`
 
