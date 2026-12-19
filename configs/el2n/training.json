@@ -1,0 +1,13 @@
+{
+  "model": "answerdotai/ModernBERT-base",
+  "revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+  "student_layers": 6,
+  "teacher_seed": 2026,
+  "epochs": 1,
+  "learning_rate": 0.00002,
+  "weight_decay": 0.01,
+  "batch_size": 16,
+  "max_length": 128,
+  "temperature": 2.0,
+  "distillation_weight": 0.5
+}

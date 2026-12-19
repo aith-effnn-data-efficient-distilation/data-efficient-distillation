@@ -1,0 +1,49 @@
+{
+  "source": "https://www.kaggle.com/code/avxofi/kaggle-semdedup-extension?scriptVersionId=377815760",
+  "script_version_id": 377815760,
+  "execution": "Save & Run All with GPU T4 x2; one T4 used",
+  "archive_sha256": "db08cba9bf1738562d408a64319298d7a0a6fe5e12640aadb6b2918e82d795b1",
+  "files": {
+    "run.json": "0c1bc4663498c210f3d8af1db33750b13969b63fd248d914e44016d332018c41",
+    "selection-pip.json": "d9005cafb73e6156d801c43e7c3fad7d606042ba14aedf6e88f5b1657b33dfe8",
+    "config.json": "a20510902bc8c3a598c8711af0fa7df19253830d418128ee6716f5220430eb4f",
+    "training-pip.json": "bb5beb72ce25980982ff6e495f288a01d485de3266873ab17b0d5d3dc143c1a0",
+    "process.log": "9f4ab07dbc319d9a2ebbe87df562ec042a8d02028d2a1167e458dee90e6a4113",
+    "training/45-semdedup.json": "daf8c6531258b79b5163b7854848f0072aa5bae36b2e144eb3656c837ccf45ee",
+    "training/46-semdedup.json": "e2f0089f1c18834013a1de4fdb0636bf7c78422b2ddb87ab23a8fccee3121b19",
+    "training/46-random.json": "48c9c4b90c2187e41a979ccd38f7a71c29a05c17fbe4b9f38e05a101ab6b69aa",
+    "training/comparison.json": "68b52dcc8803c91277106258069b7ef4420a8d9f02a110943814866d16394d87",
+    "training/44-random.json": "191a109fda4f5bec566bc4d3b42dfe1507e95ace15e49a3dda503e30305625ec",
+    "training/44-semdedup.json": "e87fd01e8c5ccafadaba807bb8adc97cb7c1362f4e76519efd7d9521a41be57d",
+    "training/45-random.json": "fff7176fcbc8cba25ffde9a998f4d474a8b3ae61a97dc4dbe0558d1df8600157",
+    "selection/run.json": "240c3f6127765dbac42d435faaf26d6cec75631fcc1fca01612265b3442f472b",
+    "selection/embeddings.json": "42e66015c5bc79e46f285f3af015621a8b10fede5e815cc2147a43742cb8bbae",
+    "selection/46/selection.json": "260fda4c56e02660ec98e6c70e54c3529c81f24a92706fe9909a8c50cf578332",
+    "selection/46/selected_ids.json": "4bf669e75a2014cd26679180a043f3d0f4a49cdab0e65b3aa7fd2f8036f26f38",
+    "selection/46/scores.csv": "290c294ca9ba72227e0f819b7bf77ca10793c0e2648be960067d8318e620f9a0",
+    "selection/45/selection.json": "4df448f1e89b7699ffb8ca6820eb364e470078c88085d04fc97f583209d0eb8e",
+    "selection/45/selected_ids.json": "b4d0d0745bf82902039ffb355b8b2a4eec34af749f0b1e38ee62fe4097578d94",
+    "selection/45/scores.csv": "7171a3c2d2cfb882adc80a627bf2394a29d3977475645d760737110591ae014a",
+    "selection/44/selection.json": "f53ec4768a968e471e5110d4160b1c34571a067c6b934ce44f050e83fc462c01",
+    "selection/44/selected_ids.json": "53437b129fea5f9c6a8c043442f9143ae4364357851071fdd04376a52111d482",
+    "selection/44/scores.csv": "d6d7a69bc3e2d4026b4b525f8b7f611bf8eed77d8342da577294c48ddf28b28c"
+  },
+  "large_files": {
+    "selection/embeddings.npy": {
+      "sha256": "f72e7275590ae8f475a46469c474b21d1f79ac668124ccfd49cf23d53e1e7c6c",
+      "bytes": 206896256
+    },
+    "selection/46/centers.npy": {
+      "sha256": "7682e90a89432b7aa0c7888478285f5105ee1be44263276c0c17286b8c9b0e15",
+      "bytes": 196736
+    },
+    "selection/45/centers.npy": {
+      "sha256": "bbf45b0697cf3d0c97bb7ae8fdd8851406f4dab623ac4cea9c830534f05bc976",
+      "bytes": 196736
+    },
+    "selection/44/centers.npy": {
+      "sha256": "737b2fd99480b8cec55fbd217f1434a2eff0f0a770e85ea9d285b19870927d5a",
+      "bytes": 196736
+    }
+  }
+}

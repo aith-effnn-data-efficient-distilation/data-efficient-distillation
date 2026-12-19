@@ -1,0 +1,26 @@
+{
+  "identity": {
+    "encoder": "facebook/opt-125m",
+    "encoder_revision": "27dcfa74d334bc871f3234de431e71c6eeba5dd6",
+    "max_length": 2048,
+    "dtype": "float32",
+    "attention": "sdpa",
+    "batch_sizes": [
+      32,
+      16,
+      8
+    ],
+    "input_sha256": "e7f998eec8035eb07078c618272e51366e9d919b6dab6163e86655c9a339c141",
+    "code_sha256": "6c41f4a77a376141c79e06456a31a3363ee7c8c0344e56b4c49e0d3b4622d211",
+    "pooling": "last_nonpad",
+    "padding_side": "right",
+    "add_special_tokens": true,
+    "normalization": "L2"
+  },
+  "effective_batch_size": 32,
+  "sha256": "f72e7275590ae8f475a46469c474b21d1f79ac668124ccfd49cf23d53e1e7c6c",
+  "shape": [
+    67349,
+    768
+  ]
+}

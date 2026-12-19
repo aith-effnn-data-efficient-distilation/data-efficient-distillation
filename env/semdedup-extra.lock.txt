@@ -1,0 +1,1 @@
+faiss-cpu @ https://files.pythonhosted.org/packages/19/a8/82737cf7c2171287ca38c9e0b07e62607c4ab1cbfaaec5f8919595ca44b5/faiss_cpu-1.16.0-cp310-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl --hash=sha256:876abdd551465c9a81c27eda6f42cbe76d17592acb582834e9ec53b763ff5724

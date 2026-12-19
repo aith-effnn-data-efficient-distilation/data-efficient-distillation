@@ -1,0 +1,33 @@
+{
+  "status": "ok",
+  "seed": 42,
+  "omp_fill_s": 2.345093381999959,
+  "classes": [
+    {
+      "stop": "repeated_candidate",
+      "iterations": 265,
+      "relative_residual": 0.021067477395827313,
+      "label": 0,
+      "quota": 2978,
+      "omp_support": 233,
+      "fill": 2745,
+      "relative_residual_after_fill": 0.08827149137979896
+    },
+    {
+      "stop": "repeated_candidate",
+      "iterations": 364,
+      "relative_residual": 0.012712252281920468,
+      "label": 1,
+      "quota": 3756,
+      "omp_support": 300,
+      "fill": 3456,
+      "relative_residual_after_fill": 0.08704529982141064
+    }
+  ],
+  "omp_support": 533,
+  "fill_fraction": 0.9208494208494209,
+  "weight_min": 0.9954593181610107,
+  "weight_max": 101.85210418701172,
+  "weight_sum": 24482.207894325256,
+  "effective_size": 720.0630828755209
+}

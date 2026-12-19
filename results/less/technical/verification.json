@@ -1,0 +1,23 @@
+{
+  "status": "verified",
+  "kaggle_url": "https://www.kaggle.com/code/avxofi/less-feasibility?scriptVersionId=378616397",
+  "kaggle_status": "complete",
+  "kaggle_runtime_s": 324.2,
+  "allocated_gpus": 2,
+  "verified_artifacts": 21,
+  "source_matches_worktree": true,
+  "locks_match_worktree": true,
+  "observed_terminal_at_unix": 1796495574.011082,
+  "conservative_t4_hours_through_observation": 0.2811892538600498,
+  "archive_sha256": "1a46d86a2b26911c4474eabd52cdfc3e04bb388c2bea3ca8a7ead221412535e3",
+  "retained_files": [
+    "bootstrap.json",
+    "config.json",
+    "inputs.json",
+    "projection-progress.json",
+    "projection-shape.json",
+    "projection.json",
+    "run.json"
+  ],
+  "note": "kaggle-manifest.json is the original complete Output manifest. Full artifact hashes verified before compact extraction. Full sources, pip receipts and process log remain in Kaggle Output; local compact copy intentionally omits them. No selection, training or quality comparison executed."
+}
