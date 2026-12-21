@@ -1,0 +1,96 @@
+{
+  "status": "ok",
+  "stage": "complete",
+  "phase": "full",
+  "supervision": "gold_labels",
+  "config": {
+    "phase": "full",
+    "python": "3.13",
+    "visible_device": "0",
+    "device": "cuda:0",
+    "expected_gpu": "Tesla T4",
+    "dataset": "nyu-mll/glue",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "subset": "sst2",
+    "model": "answerdotai/ModernBERT-base",
+    "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+    "max_length": 128,
+    "learning_rate": 2e-05,
+    "train_file": "sst2/train-00000-of-00001.parquet",
+    "validation_file": "sst2/validation-00000-of-00001.parquet",
+    "expected_train_size": 67349,
+    "validation_size": 872,
+    "smoke_train_size": 128,
+    "smoke_validation_size": 64,
+    "fraction": 0.1,
+    "pair_seeds": [
+      42,
+      43
+    ],
+    "student_layers": 6,
+    "epochs": 1,
+    "batch_size": 16,
+    "embedding_batch_size": 32,
+    "weight_decay": 0.01,
+    "cpu_threads": 2
+  },
+  "pairs": [
+    {
+      "seed": 42,
+      "kcenter": {
+        "accuracy": 0.7282110091743119,
+        "macro_f1": 0.7132784763236647,
+        "T_s": 294.28577993700003
+      },
+      "random": {
+        "accuracy": 0.7763761467889908,
+        "macro_f1": 0.7713726381290311,
+        "T_s": 28.68165568400002
+      },
+      "coverage": {
+        "kcenter": {
+          "mean": 0.27238795161247253,
+          "median": 0.3107473850250244,
+          "p95": 0.33861491084098816,
+          "max": 0.3488495349884033
+        },
+        "random": {
+          "mean": 0.23916538059711456,
+          "median": 0.26985040307044983,
+          "p95": 0.34484386444091797,
+          "max": 0.4867052137851715
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "random": {
+        "accuracy": 0.8061926605504587,
+        "macro_f1": 0.8055274399135373,
+        "T_s": 28.890433157000075
+      },
+      "kcenter": {
+        "accuracy": 0.8107798165137615,
+        "macro_f1": 0.8105982320921997,
+        "T_s": 303.317518373
+      },
+      "coverage": {
+        "kcenter": {
+          "mean": 0.2725391387939453,
+          "median": 0.31082773208618164,
+          "p95": 0.33852753043174744,
+          "max": 0.3489091694355011
+        },
+        "random": {
+          "mean": 0.23914942145347595,
+          "median": 0.26978012919425964,
+          "p95": 0.34461089968681335,
+          "max": 0.5206770300865173
+        }
+      }
+    }
+  ],
+  "runner_sha256": "59adffdf6c04dac0749677fa61daaa4645c1f8c75791fafd2ffc9bc713f18894",
+  "download_s": 7.539209171000039,
+  "elapsed_s": 848.524812261
+}

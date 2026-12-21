@@ -1,0 +1,3 @@
+split,groups,largest,split_groups,rows_in_split_groups,full_in_split_groups,teacher_correct,correct_in_old_split_groups,correct_full,size_a,positives_a,size_b,positives_b
+ID,33619,27,6954,37564,5117,62905,35749,6463,33675,18756,33674,18813
+grouped,33619,27,0,0,0,62433,35121,6377,33675,18782,33674,18787

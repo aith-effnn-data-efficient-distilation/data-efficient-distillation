@@ -1,0 +1,121 @@
+[
+  {
+    "phase": "smoke",
+    "seed": 42,
+    "epoch": 1,
+    "accuracy": {
+      "random": 0.390625,
+      "sentence": 0.484375,
+      "random-kd": 0.375,
+      "sentence-kd": 0.484375
+    },
+    "sentence_vs_random": 0.09375,
+    "kd_on_random": -0.015625,
+    "kd_on_sentence": 0.0,
+    "sentence_kd_vs_random_kd": 0.109375,
+    "sentence_kd_vs_random": 0.09375,
+    "interaction": 0.015625
+  },
+  {
+    "phase": "full",
+    "seed": 42,
+    "epoch": 1,
+    "accuracy": {
+      "random": 0.7763761467889908,
+      "sentence": 0.8314220183486238,
+      "random-kd": 0.7878440366972477,
+      "sentence-kd": 0.8428899082568807
+    },
+    "sentence_vs_random": 0.05504587155963303,
+    "kd_on_random": 0.011467889908256867,
+    "kd_on_sentence": 0.011467889908256867,
+    "sentence_kd_vs_random_kd": 0.05504587155963303,
+    "sentence_kd_vs_random": 0.0665137614678899,
+    "interaction": 0.0
+  },
+  {
+    "phase": "full",
+    "seed": 42,
+    "epoch": 3,
+    "accuracy": {
+      "random": 0.8245412844036697,
+      "sentence": 0.8371559633027523,
+      "random-kd": 0.8337155963302753,
+      "sentence-kd": 0.8532110091743119
+    },
+    "sentence_vs_random": 0.012614678899082632,
+    "kd_on_random": 0.00917431192660556,
+    "kd_on_sentence": 0.016055045871559592,
+    "sentence_kd_vs_random_kd": 0.019495412844036664,
+    "sentence_kd_vs_random": 0.028669724770642224,
+    "interaction": 0.006880733944954032
+  },
+  {
+    "phase": "full",
+    "seed": 43,
+    "epoch": 1,
+    "accuracy": {
+      "random": 0.8061926605504587,
+      "sentence": 0.8360091743119266,
+      "random-kd": 0.8188073394495413,
+      "sentence-kd": 0.8463302752293578
+    },
+    "sentence_vs_random": 0.029816513761467878,
+    "kd_on_random": 0.012614678899082632,
+    "kd_on_sentence": 0.010321100917431214,
+    "sentence_kd_vs_random_kd": 0.02752293577981646,
+    "sentence_kd_vs_random": 0.04013761467889909,
+    "interaction": -0.002293577981651418
+  },
+  {
+    "phase": "full",
+    "seed": 43,
+    "epoch": 3,
+    "accuracy": {
+      "random": 0.8256880733944955,
+      "sentence": 0.8325688073394495,
+      "random-kd": 0.8394495412844036,
+      "sentence-kd": 0.8509174311926605
+    },
+    "sentence_vs_random": 0.006880733944954032,
+    "kd_on_random": 0.013761467889908174,
+    "kd_on_sentence": 0.01834862385321101,
+    "sentence_kd_vs_random_kd": 0.011467889908256867,
+    "sentence_kd_vs_random": 0.025229357798165042,
+    "interaction": 0.004587155963302836
+  },
+  {
+    "phase": "full",
+    "seed": 44,
+    "epoch": 1,
+    "accuracy": {
+      "random": 0.7694954128440367,
+      "sentence": 0.8302752293577982,
+      "random-kd": 0.8119266055045872,
+      "sentence-kd": 0.8325688073394495
+    },
+    "sentence_vs_random": 0.06077981651376152,
+    "kd_on_random": 0.04243119266055051,
+    "kd_on_sentence": 0.002293577981651307,
+    "sentence_kd_vs_random_kd": 0.020642201834862317,
+    "sentence_kd_vs_random": 0.06307339449541283,
+    "interaction": -0.0401376146788992
+  },
+  {
+    "phase": "full",
+    "seed": 44,
+    "epoch": 3,
+    "accuracy": {
+      "random": 0.8279816513761468,
+      "sentence": 0.8325688073394495,
+      "random-kd": 0.8371559633027523,
+      "sentence-kd": 0.8520642201834863
+    },
+    "sentence_vs_random": 0.004587155963302725,
+    "kd_on_random": 0.00917431192660556,
+    "kd_on_sentence": 0.019495412844036775,
+    "sentence_kd_vs_random_kd": 0.014908256880733939,
+    "sentence_kd_vs_random": 0.0240825688073395,
+    "interaction": 0.010321100917431214
+  }
+]

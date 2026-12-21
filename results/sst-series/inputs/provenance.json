@@ -1,0 +1,13 @@
+{
+  "features.txt": {
+    "bytes": 112220,
+    "sha256": "69da705b97e282bb78d9cfde72d13b476c3812094f907a3788eaf5b4407c60fc",
+    "content": "zlib+base64 JSON with full, lengths, labels; CCS scores omitted"
+  },
+  "teacher-logits.txt": {
+    "bytes": 659464,
+    "sha256": "b467607a1a545441043b0e2a99c4745b82835ac44f75c3d50824e0253be9e235",
+    "decoded_binary_sha256": "158262ae123eafb6da28b834bdbdba0fe12474882faba251fdf01c35cd767d88",
+    "content": "zlib+base64 little-endian float32, row-major [train_id, class], 67349 x 2, lossless from results_3_signals.zip"
+  }
+}

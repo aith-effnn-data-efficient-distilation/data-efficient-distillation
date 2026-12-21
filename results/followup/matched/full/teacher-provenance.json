@@ -1,0 +1,22 @@
+{
+  "source_archive": "results_3_signals.zip",
+  "source_signals_sha256": "4432aa4cecf90a93ef07a6553b47ea8ace156786adc09968c34043614b9f2dc8",
+  "source_pilot_sha256": "535034c392a6210ce6b96d38cccfc65493b7213fea5e9e5b8aac8cb14290130b",
+  "source_runner_sha256": "d7f0a00077854a10bed079b2a92c6fc2486124964ab4fe6cfc48f7689b06a531",
+  "study": "74b7c169c2b504932105a13d2de1e206594e088e0f11a16d3e696df6f7dd555d",
+  "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+  "model_revision": "8949b909ec900327062f0ebf497f51aef5e6f0c8",
+  "teacher_seed": 2026,
+  "teacher_epochs": 1,
+  "historical_teacher_s": 1059.741091482,
+  "fold_count": 2,
+  "fold_0_size": 33675,
+  "scope": "OOF logits, each train ID scored by teacher trained on other fold",
+  "teacher_logits_sha256": "a6f1af88bb3b759ceaab574538fb786027a7073a1f4e5907e3090d289ddcd149",
+  "teacher_rows": 67349,
+  "features_sha256": "69da705b97e282bb78d9cfde72d13b476c3812094f907a3788eaf5b4407c60fc",
+  "original_features_sha256": "bf8f47c2bcd7ee3ab5886854a90d2fdc36294ed33c0db7976363023f0bb7dfca",
+  "teacher_encoding": "zlib+base64, little-endian float32, row-major [train_id, class]",
+  "teacher_binary_sha256": "158262ae123eafb6da28b834bdbdba0fe12474882faba251fdf01c35cd767d88",
+  "feature_cache_scope": "full, lengths, labels only; unused CCS scores omitted"
+}
