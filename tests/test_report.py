@@ -35,7 +35,9 @@ class ReportTest(unittest.TestCase):
         tree = dict.fromkeys(names, "unused")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in (*names, "results/followup/new/full/42-random.json"):
+            for name in (*names, "results/followup/new/full/42-random.json",
+                         "results/next-study/full/42-random.json",
+                         "results/sst-series/7-next/full/42-random.json"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("{}")

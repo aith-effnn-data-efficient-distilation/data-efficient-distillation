@@ -1,6 +1,7 @@
 """Pair a downloaded SCDP run with the frozen SST-2 controls (standard library only)."""
 
 import argparse
+from collections import defaultdict
 import json
 import math
 from pathlib import Path
@@ -93,6 +94,51 @@ def aggregate(rows, metric):
                 wins=sum(v > 0 for v in values), ties=sum(v == 0 for v in values))
 
 
+def completed_runs(report):
+    """Index full runs only. Keep duplicates visible so no file wins by accident."""
+    cfg = report.get('config', {})
+    records = defaultdict(list)
+    issues = []
+    if report.get('stage') != 'complete' or report.get('status') != 'ok':
+        issues.append('run is not complete')
+    rows = report.get('completed')
+    if not isinstance(rows, list):
+        return records, issues + ['missing run.json.completed']
+    for row in rows:
+        if not isinstance(row, dict) or row.get('phase') not in ('smoke', 'full'):
+            issues.append('invalid run.json.completed entry')
+            continue
+        if row['phase'] == 'smoke':
+            continue
+        seed, method = row.get('seed'), row.get('method')
+        if seed not in cfg.get('seeds', []) or method not in cfg.get('arms', []):
+            issues.append(f'unexpected run.json.completed entry: {seed}-{method}')
+            continue
+        records[seed, method].append(row)
+    return records, issues
+
+
+def completion_errors(records, cfg, arm, seed, method):
+    """The runner copies these exact values into run.json after each full training."""
+    label = f'run.json.completed {seed}-{method}'
+    rows = records.get((seed, method), [])
+    if len(rows) != 1:
+        return [f'{label}: expected one record, found {len(rows)}']
+    record = rows[0]
+    errors = equal_fields(record, arm, ('phase', 'seed', 'method', 'k'), label)
+    saved, actual = record.get('checkpoints'), arm.get('checkpoints')
+    epochs = {str(e) for e in cfg.get('report_epochs', [])}
+    if not epochs or any(not isinstance(cp, dict) or set(cp) != epochs for cp in (saved, actual)):
+        return errors + [f'{label}: checkpoint epochs differ']
+    for epoch in sorted(epochs):
+        if not isinstance(saved[epoch], dict) or not isinstance(actual[epoch], dict):
+            errors.append(f'{label}: invalid epoch {epoch}')
+            continue
+        errors += equal_fields(saved[epoch], actual[epoch], ('accuracy', 'macro_f1', 'steps', 'T_s'),
+                               f'{label} epoch {epoch}')
+    return errors
+
+
 def build_summary(run_dir, reference_dirs=None):
     """Read evidence without writing; incompatible seeds remain visible in each comparison."""
     run_dir = Path(run_dir)
@@ -113,8 +159,8 @@ def build_summary(run_dir, reference_dirs=None):
         issues.append(f'expected eight archived seeds, found {len(expected)}')
     if cfg.get('seeds') != expected:
         issues.append('run.config.seeds differs from archived expected seeds')
-    if report.get('status') != 'ok':
-        issues.append('run.status is not ok')
+    records, journal_issues = completed_runs(report)
+    issues.extend(journal_issues)
     selection, errors = read_json(run_dir / 'full/selection.json')
     issues.extend(errors)
     scoring = selection.get('scoring_s')
@@ -171,9 +217,9 @@ def build_summary(run_dir, reference_dirs=None):
                                            ('shared_runner_sha256', 'training_runner_sha256'), 'runner')
                     if cfg.get('seeds') != expected:
                         errors.append('run.config.seeds differs from archived expected seeds')
-                    if report.get('status') != 'ok':
-                        errors.append('run.status is not ok')
+                    errors += journal_issues
                     arm, load_errors = read_json(run_dir / 'full' / f'{seed}-{method}.json')
+                    errors += completion_errors(records, cfg, arm, seed, method)
                     reference_method = method if historical else control
                     ref, ref_errors = read_json(folder / f'{seed}-{reference_method}.json')
                     errors += load_errors + ref_errors
@@ -194,11 +240,12 @@ def build_summary(run_dir, reference_dirs=None):
                         if kd_path.exists():
                             kd, load_errors = read_json(kd_path)
                             errors += load_errors + equal_fields(arm, kd, ('selected_ids', 'k'), 'gold_kd')
-                    try:
-                        measured, timing = checkpoint(arm, cfg, epoch)
-                        reference, ref_timing = checkpoint(ref, acfg, epoch)
-                    except (ValueError, KeyError, TypeError, ZeroDivisionError) as error:
-                        errors.append(f'epoch {epoch}: {error}')
+                    if not errors:
+                        try:
+                            measured, timing = checkpoint(arm, cfg, epoch)
+                            reference, ref_timing = checkpoint(ref, acfg, epoch)
+                        except (ValueError, KeyError, TypeError, ZeroDivisionError) as error:
+                            errors.append(f'epoch {epoch}: {error}')
                     if errors:
                         excluded.append(dict(seed=seed, reasons=sorted(set(errors))))
                         continue
@@ -302,9 +349,15 @@ def verify_files(run_dir):
     env = json.loads((run_dir / 'env.json').read_text())
     if env['lock_sha256'] != digest(ROOT / 'env/kaggle.lock.txt'):
         raise ValueError('Different environment lock')
+    records, issues = completed_runs(report)
+    if issues:
+        raise ValueError('; '.join(issues))
     for seed in cfg['seeds']:
         for method in cfg['arms']:
             arm = json.loads((stage / f'{seed}-{method}.json').read_text())
+            errors = completion_errors(records, cfg, arm, seed, method)
+            if errors:
+                raise ValueError('; '.join(errors))
             checksum = sha256(json.dumps(arm['selected_ids'], separators=(',', ':')).encode()).hexdigest()
             counts, quotas = arm['bins']['counts'], arm['bins']['quotas']
             if separate and zero_ids and (not counts or not quotas or counts[0] != len(zero_ids)

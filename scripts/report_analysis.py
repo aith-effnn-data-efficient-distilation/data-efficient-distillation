@@ -82,8 +82,10 @@ def historical_sources(root, tree):
     """Require every historical arm, including replicas and the single full-train control."""
     expected = {name for name in tree if Path(name).parent.name == "full"
                 and Path(name).match("[0-9]*-*.json")}
-    actual = {str(p.relative_to(root)) for p in (root / "results").glob("**/full/[0-9]*-*.json")
-              if p.relative_to(root / "results").parts[0] != "followup"}
+    # A new study may add its own full/ directory without changing this snapshot.
+    folders = {Path(name).parent for name in expected}
+    actual = {str(p.relative_to(root)) for folder in folders
+              for p in (root / folder).glob("[0-9]*-*.json")}
     require(expected and actual == expected,
             f"Historical Student inventory mismatch; missing={sorted(expected - actual)}; "
             f"unexpected={sorted(actual - expected)}")

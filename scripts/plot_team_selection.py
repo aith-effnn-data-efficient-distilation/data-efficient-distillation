@@ -1,12 +1,15 @@
 """Plot the team SST-2 selection summary with separate 6-layer and full-model panels.
 
-Old full-ModernBERT numbers come from the published summary table (raw per-seed
-files are not in this checkout), so they are shown without error bars. New
+Full-ModernBERT means are computed from results/report/pairs.csv, whose paired
+accuracy deltas are already in percentage points. Only stored epochs are shown;
+Forgetting has epoch 5 only. All line panels show means without error bars. New
 6-layer finalists are computed from the extracted per-seed JSONs; repeated
 controls are checked for equality and counted once per seed, not as new seeds.
 """
 
+import csv
 import json
+import math
 from pathlib import Path
 from statistics import mean, stdev
 
@@ -18,12 +21,45 @@ RESULTS = ROOT / "results"
 SST = RESULTS / "sst-series"
 DESTINATION = ROOT / "docs/team-selection-epochs.svg"
 
-# Published means from docs/selection-report.md (no raw per-seed files in repo).
+# Stored paired observations; epoch/seed coverage is checked before averaging.
 FULL_MODERNBERT = [
-    ("Forgetting Score (2 пары)", "#2563a6", "-", (-2.18, -2.52, -3.21)),
-    ("SemDeDup (5 seed)", "#a44917", "--", (-2.27, -1.83, -0.83)),
-    ("GradMatch-static б/в (5 seed)", "#0f766e", "-", (-0.23, -1.12, 0.21)),
+    ("Forgetting Score (2 пары, только эпоха 5)", "forgetting", "#2563a6", "None",
+     (5,), (42, 43)),
+    ("SemDeDup (5 seed)", "semdedup", "#a44917", "--", (1, 3, 5), tuple(range(42, 47))),
+    ("GradMatch-static б/в (5 seed)", "gradmatch-unweighted", "#0f766e", "-",
+     (1, 3, 5), tuple(range(42, 47))),
 ]
+
+
+def full_modernbert_points(path=None):
+    """Read paired deltas in pp, rejecting missing, extra or duplicate seeds."""
+    path = RESULTS / "report/pairs.csv" if path is None else path
+    methods = {spec[1] for spec in FULL_MODERNBERT}
+    values = {method: {} for method in methods}
+    with path.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            if (row["series"], row["effect"], row["control"]) != (
+                    "main-full", "selection", "random") or row["method"] not in methods:
+                continue
+            method = row["method"]
+            key = (int(row["epoch"]), int(row["seed"]))
+            if key in values[method]:
+                raise ValueError(f"Duplicate paired observation: {method} {key}")
+            delta = float(row["delta_acc"])
+            if not math.isfinite(delta):
+                raise ValueError(f"Non-finite paired delta: {method} {key}")
+            values[method][key] = delta
+    points = []
+    for label, method, color, style, epochs, seeds in FULL_MODERNBERT:
+        expected = {(epoch, seed) for epoch in epochs for seed in seeds}
+        actual = set(values[method])
+        if actual != expected:
+            raise ValueError(f"Unexpected paired coverage for {method}: "
+                             f"missing={sorted(expected - actual)}, "
+                             f"extra={sorted(actual - expected)}")
+        means = tuple(mean(values[method][epoch, seed] for seed in seeds) for epoch in epochs)
+        points.append((label, color, style, means, epochs))
+    return points
 
 
 def load_arms():
@@ -117,6 +153,7 @@ def main():
     arms, repeats = load_arms()
     old_6 = old_six_layer_points()
     cohorts, finalists = new_finalists(arms)
+    full_points = full_modernbert_points()
 
     plt.rcParams.update({
         "font.family": "DejaVu Sans",
@@ -124,6 +161,7 @@ def main():
         "axes.spines.top": False,
         "axes.spines.right": False,
         "svg.fonttype": "none",
+        "svg.hashsalt": "team-selection-epochs",
     })
     fig = plt.figure(figsize=(14.4, 9.2), layout="constrained")
     gs = fig.add_gridspec(2, 2, width_ratios=(1.08, 1.0))
@@ -148,7 +186,7 @@ def main():
     ax_old.grid(axis="y", alpha=0.18)
     ax_old.legend(loc="upper right", frameon=False, fontsize=8.6, ncol=2,
                   handlelength=1.8, columnspacing=1.0)
-    ax_old.text(0.01, 0.02, "Seed 42–44; K-Center — 42–43. Точки — средние по seed, без error bars.",
+    ax_old.text(0.01, 0.02, "Точки показывают средние по seed 42–44. Для K-Center доступны seed 42–43.",
                 transform=ax_old.transAxes, fontsize=8.4, color="#475569")
 
     # Panel B: new finalists, epoch 3, pilot / confirmation / pooled by unique seed.
@@ -169,34 +207,38 @@ def main():
             y = value + (0.16 if value >= 0 else -0.42)
             ax_new.text(bar.get_x() + bar.get_width() / 2, y,
                         f"{value:+.2f}\n{wins}/{total}", ha="center", va="center",
-                        fontsize=7.4, color="#172334")
+                        fontsize=7.4, color="#172334", zorder=5,
+                        bbox=dict(facecolor="white", edgecolor="none", pad=0.4))
     ax_new.axhline(0, color="#64748b", linewidth=1.0)
     ax_new.set_xticks(x, [row[0] for row in finalists])
     ax_new.set_ylabel("Δ Accuracy после 3 эпох, п.п.")
-    ax_new.set_ylim(-0.9, 5.8)
-    ax_new.set_title("Шестислойный Student: финалисты шести серий (seed 42–44 / 45–49)",
+    low, high = ax_new.dataLim.intervaly
+    ax_new.set_ylim(low - .1 * (high - low), high + .2 * (high - low))
+    ax_new.set_title("Финалисты на шестислойном Student",
                      loc="left", fontsize=12.5, fontweight="bold")
     ax_new.grid(axis="y", alpha=0.18)
     ax_new.legend(loc="upper left", frameon=False, fontsize=8.6, ncol=3,
-                  title="Группы уникальных seed; mean ± SD", title_fontsize=8.5)
+                  title="Среднее ± SD по группам seed", title_fontsize=8.5)
     ax_new.text(0.0, 0.025,
-                "Штриховка — KD как режим обучения, не селектор. Повторные контроли проверены и не считаются новыми seed.",
+                "Штриховка обозначает обучение с KD. Подписи показывают прирост в п.п. и число побед.",
                 transform=ax_new.transAxes, fontsize=8.4, color="#475569")
 
-    # Panel C: full ModernBERT-base published means by epochs 1, 3, 5 (no raw -> no error bars).
-    for label, color, style, values in FULL_MODERNBERT:
-        draw_epoch_line(ax_full, label, color, style, values, (1, 3, 5))
+    # Panel C: means from stored paired deltas; Forgetting has epoch 5 only.
+    for label, color, style, values, epochs in full_points:
+        draw_epoch_line(ax_full, label, color, style, values, epochs)
     ax_full.axhline(0, color="#94a3b8", linewidth=1.0, linestyle="--")
-    ax_full.set_title("Полная ModernBERT-base: опубликованные серии", loc="left",
+    ax_full.set_title("Полная ModernBERT-base: парные результаты", loc="left",
                       fontsize=12.5, fontweight="bold")
     ax_full.set_xticks([1, 3, 5], ["1 эпоха", "3 эпохи", "5 эпох"])
     ax_full.set_ylabel("Δ Accuracy к парному Random, п.п.")
     ax_full.set_ylim(-3.8, 1.0)
     ax_full.grid(axis="y", alpha=0.18)
-    ax_full.legend(loc="lower left", frameon=False, fontsize=9.0)
+    ax_full.legend(loc="lower left", bbox_to_anchor=(0, 0.13), frameon=False, fontsize=9.0)
     ax_full.text(0.02, 0.02,
-                 "Только опубликованные средние из таблицы (raw per-seed файлов нет).\n"
-                 "Error bars не показаны. GradMatch с весами и LESS-lite — в таблице отчёта.",
+                 "Средние по сохранённым парам с Random, п.п.\n"
+                 "Для Forgetting доступна только эпоха 5 на seed 42–43.\n"
+                 "Для SemDeDup и GradMatch доступны эпохи 1, 3 и 5 на seed 42–46.\n"
+                 "GradMatch с весами и LESS-lite — в таблице отчёта.",
                  transform=ax_full.transAxes, fontsize=8.4, color="#475569")
 
     fig.suptitle("SST-2: парная разница accuracy с Random по эпохам и финалистам",

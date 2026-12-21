@@ -2,7 +2,9 @@
 
 from copy import deepcopy
 import json
+import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -24,7 +26,7 @@ class ComparisonTests(unittest.TestCase):
                     name = 'scdp' + ('-kd' if method.endswith('-kd') else '')
                     arm['method'] = name
                     cls.evidence[cls.run_dir / 'full' / f'{seed}-{name}.json'] = arm
-        report['config']['seeds'] = seeds
+        report['config'].update(seeds=seeds, arms=['scdp', 'scdp-kd'])
         cls.evidence[cls.run_dir / 'run.json'] = report
         cls.evidence[cls.run_dir / 'full/selection.json'] = {'scoring_s': 12.5}
         cls.evidence[cls.run_dir / 'full/teacher-provenance.json'] = json.loads(
@@ -32,6 +34,20 @@ class ComparisonTests(unittest.TestCase):
 
     def setUp(self):
         self.data = deepcopy(self.evidence)
+        self.record_runs()
+
+    def record_runs(self):
+        """Create the synthetic runner's journal before injecting any corruption."""
+        report = self.data[self.run_dir / 'run.json']
+        cfg = report['config']
+        report['completed'] = []
+        for seed in cfg['seeds']:
+            for method in cfg['arms']:
+                arm = self.arm(seed, method)
+                checkpoints = {e: {k: cp[k] for k in ('accuracy', 'macro_f1', 'steps', 'T_s')}
+                               for e, cp in arm['checkpoints'].items()}
+                report['completed'].append(dict(phase='full', seed=seed, method=method,
+                                                k=arm['k'], checkpoints=checkpoints))
 
     def summary(self):
         original = compare.read_json
@@ -86,12 +102,14 @@ class ComparisonTests(unittest.TestCase):
             lambda: self.arm().__setitem__('init_sha256', 'bad'),
             lambda: self.arm()['validation_ids'].reverse(),
             lambda: self.arm()['labels'].reverse(),
+            lambda: self.arm().__setitem__('checkpoints', None),
             lambda: self.arm()['checkpoints']['3'].__setitem__('steps', 1),
             lambda: self.arm()['checkpoints']['3']['predictions'].__setitem__(0, 1 - self.arm()['checkpoints']['3']['predictions'][0]),
         ]
         for mutation in mutations:
             with self.subTest(mutation=mutation):
                 self.data = deepcopy(self.evidence)
+                self.record_runs()
                 mutation()
                 self.assertEqual(self.row(self.summary())['status'], 'partial')
 
@@ -109,6 +127,7 @@ class ComparisonTests(unittest.TestCase):
 
     def test_gold_only_needs_no_teacher_or_kd(self):
         self.data[self.run_dir / 'run.json']['config']['arms'] = ['scdp']
+        self.record_runs()
         for path in list(self.data):
             if path.name.endswith('-scdp-kd.json') or path.name == 'teacher-provenance.json':
                 del self.data[path]
@@ -123,12 +142,14 @@ class ComparisonTests(unittest.TestCase):
             index = next(i for i, (y, p) in enumerate(zip(arm['labels'], cp['predictions'])) if y != p)
             cp['predictions'][index] = arm['labels'][index]
             cp.update({k: v for k, v in compare.metrics(arm['labels'], cp['predictions']).items() if k != 'correct'})
+        self.record_runs()
         summary = self.summary()
         self.assertEqual(summary['primary']['verdict'], 'promising')
         self.assertEqual(self.row(summary)['strict_correct_wins'], 6)
         cp = self.arm(47)['checkpoints']['3']
         original = self.evidence[self.run_dir / 'full/47-scdp.json']['checkpoints']['3']
         cp.update(deepcopy(original))
+        self.record_runs()
         self.assertEqual(self.summary()['primary']['verdict'], 'not_promising')
 
 
@@ -139,6 +160,7 @@ class ComparisonTests(unittest.TestCase):
         selection = json.loads((compare.ORIGINAL / 'full/selection.json').read_text())
         selection['settings'] = deepcopy(report['config']['scdp'])
         self.data[self.run_dir / 'full/selection.json'] = selection
+        self.record_runs()
 
     def test_separate_adds_original_pairs_and_label_only_for_variant(self):
         self.assertNotIn('variant', self.summary())
@@ -155,6 +177,7 @@ class ComparisonTests(unittest.TestCase):
     def test_separate_gold_only_can_use_original_with_both_arms(self):
         self.separate_fixture()
         self.data[self.run_dir / 'run.json']['config']['arms'] = ['scdp']
+        self.record_runs()
         del self.data[self.run_dir / 'full/teacher-provenance.json']
         summary = self.summary()
         self.assertEqual(summary['status'], 'complete')
@@ -184,8 +207,57 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(row['status'], 'partial')
         self.assertTrue(any('itself' in reason for reason in row['excluded'][0]['reasons']))
 
+    def test_journal_mismatch_only_excludes_the_affected_arm(self):
+        rows = self.data[self.run_dir / 'run.json']['completed']
+        kd = next(r for r in rows if r['seed'] == 42 and r['method'] == 'scdp-kd')
+        kd['checkpoints']['1']['T_s'] += 1
+        result = self.summary()
+        self.assertEqual(result['status'], 'partial')
+        self.assertEqual(self.row(result)['status'], 'complete')
+        for epoch in (1, 3):
+            row = self.row(result, 'scdp-kd', 'random-kd', epoch)
+            self.assertEqual([r['seed'] for r in row['excluded']], [42])
+
+    def test_missing_duplicate_and_unexpected_completed_runs(self):
+        for case in ('missing', 'duplicate', 'unexpected', 'missing_epoch', 'missing_field'):
+            with self.subTest(case=case):
+                self.record_runs()
+                rows = self.data[self.run_dir / 'run.json']['completed']
+                if case == 'missing':
+                    rows.pop(0)
+                elif case == 'duplicate':
+                    rows.append(deepcopy(rows[0]))
+                elif case == 'unexpected':
+                    rows.append(dict(rows[0], seed=900))
+                elif case == 'missing_epoch':
+                    del rows[0]['checkpoints']['1']
+                else:
+                    del rows[0]['checkpoints']['3']['macro_f1']
+                result = self.summary()
+                self.assertEqual(result['status'], 'partial')
+                self.assertEqual(result['primary']['verdict'], 'partial')
+
 
 class VerificationTests(unittest.TestCase):
+    def test_swapping_both_seed_files_between_real_variants_is_rejected(self):
+        original = compare.ORIGINAL
+        separate = original.with_name('scdp-zero')
+        with TemporaryDirectory() as tmp:
+            for target, source in ((separate, original), (original, separate)):
+                with self.subTest(target=target.name):
+                    run = shutil.copytree(target, Path(tmp) / target.name)
+                    compare.verify_files(run)
+                    self.assertEqual(compare.build_summary(run)['status'], 'complete')
+                    for name in ('42-scdp.json', '42-scdp-kd.json'):
+                        shutil.copyfile(source / 'full' / name, run / 'full' / name)
+                    result = compare.build_summary(run)
+                    self.assertEqual(result['status'], 'partial')
+                    self.assertEqual(result['primary']['verdict'], 'partial')
+                    for row in result['comparisons']:
+                        self.assertEqual([r['seed'] for r in row['excluded']], [42])
+                    with self.assertRaisesRegex(ValueError, 'completed'):
+                        compare.verify_files(run)
+
     def verify(self, separate=False, mutate=None):
         from hashlib import sha256
 
@@ -194,6 +266,9 @@ class VerificationTests(unittest.TestCase):
         data = {root / n: json.loads((compare.ORIGINAL / n).read_text()) for n in names}
         cfg = data[root / 'run.json']['config']
         cfg.update(seeds=[42], arms=['scdp'])
+        report = data[root / 'run.json']
+        report['completed'] = [r for r in report['completed']
+                               if r['seed'] == 42 and r['method'] == 'scdp']
         runner, selector = b'new runner', b'new selector'
         if separate:
             cfg['scdp']['zero_policy'] = 'separate'

@@ -77,9 +77,9 @@ class NotebookTests(unittest.TestCase):
             full = root / "full"
             full.mkdir()
             paths = self.settings["split_sha256"]
-            cfg = dict(self.settings, seeds=[42, 43], arms=["scdp"])
+            cfg = dict(self.settings, seeds=[42, 43], arms=["scdp"], report_epochs=[1, 3])
             scdp.core.write_json(root / "env.json", dict(lock_sha256=scdp.digest(ROOT / "env/kaggle.lock.txt")))
-            scdp.core.write_json(root / "run.json", dict(config=cfg, runner_sha256=scdp.digest(ROOT / "methods/scdp.py")))
+            completed = []
             cache = full / "distances.npy"
             cache.write_bytes(b"fixture")
             scdp.core.write_json(full / "selection.json", dict(
@@ -89,10 +89,16 @@ class NotebookTests(unittest.TestCase):
             for seed, ids in ((42, [0, 1]), (43, [0, 2])):
                 counts = [2, 1] + [0] * 98
                 quotas = [1, 1] + [0] * 98
-                scdp.core.write_json(full / f"{seed}-scdp.json", dict(
-                    status="ok", selected_ids=ids, train_size=3, k=2,
+                record = dict(phase="full", seed=seed, method="scdp", k=2,
+                              checkpoints={str(e): dict(accuracy=.5, macro_f1=.5, steps=e, T_s=float(e))
+                                           for e in cfg["report_epochs"]})
+                completed.append(record)
+                scdp.core.write_json(full / f"{seed}-scdp.json", dict(**record,
+                    status="ok", selected_ids=ids, train_size=3,
                     selected_sha256=scdp.training.ids_hash(ids), full_sentences=1,
                     bins=dict(counts=counts, quotas=quotas), selected_label_counts={"1": 1}, coverage={}))
+            scdp.core.write_json(root / "run.json", dict(config=cfg, status="ok", stage="complete",
+                                 completed=completed, runner_sha256=scdp.digest(ROOT / "methods/scdp.py")))
             verify_files(root)
             self.assertEqual(selection_diagnostics(root, cfg["seeds"])["mean_overlap"], 1)
             cache.write_bytes(b"corrupted")
