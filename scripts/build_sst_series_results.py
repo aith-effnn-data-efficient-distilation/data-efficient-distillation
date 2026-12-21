@@ -220,9 +220,9 @@ def build_figures(rows):
                     "ccs": "#d97706", "random": "#64748b"}
     fig, (main_ax, bad_ax) = plt.subplots(
         1, 2, figsize=(12.8, 7.0), gridspec_kw={"width_ratios": [3.1, 1.15]})
-    for ax, methods, title, xlim in [
-        (main_ax, main_methods, "Основные варианты", (-3.5, 4.4)),
-        (bad_ax, bad_methods, "Диагностические провалы", (-60, 5)),
+    for ax, methods, title in [
+        (main_ax, main_methods, "Основные варианты"),
+        (bad_ax, bad_methods, "Диагностические провалы"),
     ]:
         ys = np.arange(len(methods))
         values = [pilot_stats[m][1] for m in methods]
@@ -232,15 +232,20 @@ def build_figures(rows):
         ax.axvline(0, color="#64748b", lw=1)
         ax.set_yticks(ys, [pilot_stats[m][0] for m in methods])
         ax.invert_yaxis()
-        ax.set_xlim(*xlim)
+        lower = min(0, min(value - error for value, error in zip(values, errors)))
+        upper = max(0, max(value + error for value, error in zip(values, errors)))
+        # Reserve room beyond the SD endpoints for labels, including the narrow panel.
+        padding = max((upper - lower) * .35, .35)
+        ax.set_xlim(lower - padding, upper + padding)
         ax.set_xlabel("Δ Accuracy, п.п. (mean ± SD)")
         ax.set_title(title, loc="left")
         ax.grid(axis="x", alpha=.18)
         for y, m in zip(ys, methods):
-            value = pilot_stats[m][1]
-            offset = 0.08 if value >= 0 else -0.08
-            ax.text(value + offset, y, f"{value:+.2f}", va="center",
-                    ha="left" if value >= 0 else "right", fontsize=9)
+            _, value, error = pilot_stats[m]
+            direction = 1 if value >= 0 else -1
+            ax.annotate(f"{value:+.2f}", (value + direction * error, y),
+                        xytext=(direction * 5, 0), textcoords="offset points",
+                        va="center", ha="left" if value >= 0 else "right", fontsize=9)
     fig.suptitle("SST-2 · 10% train · результаты пилота после 3 эпох", fontsize=15,
                  fontweight="bold")
     fig.text(.08, .015, "Seed 42–44; KD — режим обучения, не селектор; отдельные шкалы",

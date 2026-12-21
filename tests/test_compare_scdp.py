@@ -1,6 +1,8 @@
 """Exercise pairing against the immutable completed archives, without writing them."""
 
+from contextlib import redirect_stdout
 from copy import deepcopy
+import io
 import json
 import shutil
 from pathlib import Path
@@ -63,7 +65,12 @@ class ComparisonTests(unittest.TestCase):
         def present(path):
             return path in self.data if self.run_dir in path.parents else exists(path)
 
-        with patch.object(compare, 'read_json', side_effect=read), patch.object(Path, 'exists', present):
+        # These synthetic Random arms have no selector files. Real archives below
+        # exercise both levels of selector verification without mocks.
+        with (patch.object(compare, 'read_json', side_effect=read),
+              patch.object(Path, 'exists', present),
+              patch.object(compare, 'verify_cache', return_value=set()),
+              patch.object(compare, 'verify_selection')):
             return compare.build_summary(self.run_dir)
 
     def row(self, summary, method='scdp', reference='random', epoch=3):
@@ -236,6 +243,118 @@ class ComparisonTests(unittest.TestCase):
                 result = self.summary()
                 self.assertEqual(result['status'], 'partial')
                 self.assertEqual(result['primary']['verdict'], 'partial')
+
+
+class ArchiveIntegrityTests(unittest.TestCase):
+    """Run the real CLI against copies, including repeated runs in the same directory."""
+
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.run_dir = shutil.copytree(compare.ORIGINAL.with_name('scdp-zero'), self.root / 'candidate')
+        self.full = self.run_dir / 'full'
+
+    def rerun(self, expected_code):
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(compare.main([str(self.run_dir)]), expected_code)
+        summary = json.loads((self.run_dir / 'summary.json').read_text())
+        self.assertEqual(summary['status'], 'partial' if expected_code else 'complete')
+        return summary
+
+    def test_control_from_grouped_teacher_is_rejected_even_with_same_ids(self):
+        folder, later = compare.REFERENCES
+        controls = shutil.copytree(folder, self.root / 'controls')
+        with patch.object(compare, 'REFERENCES', (controls, later)):
+            self.rerun(0)
+            for method in ('random-kd', 'sentence-kd'):
+                name = f'42-{method}.json'
+                grouped = compare.ROOT / 'results/followup/grouped/full' / name
+                self.assertEqual(json.loads(grouped.read_text())['selected_ids'],
+                                 json.loads((controls / name).read_text())['selected_ids'])
+                shutil.copyfile(grouped, controls / name)
+                summary = self.rerun(1)
+                for row in summary['comparisons']:
+                    if row['reference'] == method:
+                        self.assertEqual([r['seed'] for r in row['excluded']], [42])
+                        self.assertIn('completed', str(row['excluded']))
+                    else:
+                        self.assertEqual(row['status'], 'complete')
+                shutil.copyfile(folder / name, controls / name)
+
+    def test_control_journal_faults_are_local_to_the_archive_or_arm(self):
+        folder, later = compare.REFERENCES
+        controls = shutil.copytree(folder, self.root / 'controls')
+        with patch.object(compare, 'REFERENCES', (controls, later)):
+            for fault in ('failed', 'missing', 'duplicate'):
+                with self.subTest(fault=fault):
+                    report = json.loads((folder / 'run.json').read_text())
+                    records = report['completed']
+                    row = next(r for r in records if r['phase'] == 'full' and
+                               r['seed'] == 42 and r['method'] == 'random')
+                    if fault == 'failed':
+                        report['status'] = 'failed'
+                    elif fault == 'missing':
+                        records.remove(row)
+                    else:
+                        records.append(row)
+                    (controls / 'run.json').write_text(json.dumps(report))
+                    summary = self.rerun(1)
+                    self.assertEqual(summary['primary']['verdict'], 'partial')
+                    for comparison in summary['comparisons']:
+                        expected = []
+                        if comparison['reference'] == 'random':
+                            expected = [42]
+                        if fault == 'failed' and not comparison['reference'].startswith('original-'):
+                            expected = [42, 43, 44]
+                        self.assertEqual([x['seed'] for x in comparison['excluded']], expected)
+
+    def test_unexpected_configured_method_is_rejected(self):
+        path = self.run_dir / 'run.json'
+        report = json.loads(path.read_text())
+        report['config']['arms'].append('extra')
+        path.write_text(json.dumps(report))
+        summary = self.rerun(1)
+        self.assertIn('config.arms', str(summary['issues']))
+        self.assertEqual(summary['primary']['verdict'], 'partial')
+        with self.assertRaisesRegex(ValueError, 'config.arms'):
+            compare.verify_files(self.run_dir)
+
+    def test_bad_cache_replaces_previous_success_even_when_kd_missing(self):
+        self.rerun(0)
+        (self.full / 'distances.npy').write_bytes(b'truncated')
+        for partial in (False, True):
+            with self.subTest(partial=partial):
+                if partial:
+                    (self.full / '42-scdp-kd.json').unlink()
+                summary = self.rerun(1)
+                self.assertIn('cache', str(summary['issues']))
+                self.assertEqual(summary['primary']['verdict'], 'partial')
+                self.assertNotIn('selection', summary)
+                self.assertTrue(all(not r['per_seed'] for r in summary['comparisons']))
+
+    def test_partial_run_still_validates_individual_selections(self):
+        (self.full / '42-scdp-kd.json').unlink()
+        summary = self.rerun(1)
+        self.assertEqual(summary['primary']['verdict'], 'not_promising')
+        path = self.full / '43-scdp.json'
+        arm = json.loads(path.read_text())
+        arm['selected_sha256'] = 'bad'
+        path.write_text(json.dumps(arm))
+        summary = self.rerun(1)
+        self.assertEqual(summary['primary']['verdict'], 'partial')
+        gold = next(r for r in summary['comparisons'] if r['reference'] == 'random')
+        self.assertEqual([x['seed'] for x in gold['excluded']], [43])
+
+    def test_invalid_diagnostics_cannot_leave_success_on_disk(self):
+        self.rerun(0)
+        path = self.full / '42-scdp.json'
+        arm = json.loads(path.read_text())
+        del arm['coverage']
+        path.write_text(json.dumps(arm))
+        summary = self.rerun(1)
+        self.assertEqual(summary['primary']['verdict'], 'partial')
+        self.assertIn('coverage', str(summary['issues']))
 
 
 class VerificationTests(unittest.TestCase):

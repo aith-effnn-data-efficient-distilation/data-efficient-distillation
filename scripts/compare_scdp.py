@@ -4,13 +4,17 @@ import argparse
 from collections import defaultdict
 import json
 import math
+from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from statistics import mean, stdev
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINAL = ROOT / 'results/scdp'
 REFERENCES = tuple(ROOT / 'results/sst-series' / name / 'full'
                    for name in ('5-sentence-kd', '6-sentence-kd-confirm'))
+CONTROL_METHODS = ('random', 'sentence', 'random-kd', 'sentence-kd')
+INPUT_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
 CORE_CONFIG = ('dataset', 'dataset_revision', 'subset', 'train_file', 'validation_file',
                'model', 'model_revision', 'student_layers', 'max_length', 'learning_rate',
                'weight_decay', 'batch_size', 'fraction', 'expected_train_size',
@@ -94,10 +98,14 @@ def aggregate(rows, metric):
                 wins=sum(v > 0 for v in values), ties=sum(v == 0 for v in values))
 
 
-def completed_runs(report):
+def completed_runs(report, *, methods=None):
     """Index full runs only. Keep duplicates visible so no file wins by accident."""
     cfg = report.get('config', {})
     records = defaultdict(list)
+    if methods is None:
+        methods = cfg.get('arms')
+        if methods not in (['scdp'], ['scdp', 'scdp-kd']):
+            return records, ['invalid run.config.arms for SCDP']
     issues = []
     if report.get('stage') != 'complete' or report.get('status') != 'ok':
         issues.append('run is not complete')
@@ -111,7 +119,7 @@ def completed_runs(report):
         if row['phase'] == 'smoke':
             continue
         seed, method = row.get('seed'), row.get('method')
-        if seed not in cfg.get('seeds', []) or method not in cfg.get('arms', []):
+        if seed not in cfg.get('seeds', []) or method not in methods:
             issues.append(f'unexpected run.json.completed entry: {seed}-{method}')
             continue
         records[seed, method].append(row)
@@ -148,21 +156,29 @@ def build_summary(run_dir, reference_dirs=None):
     references, expected = {}, []
     for folder in map(Path, reference_dirs):
         archived, errors = read_json(folder / 'run.json')
+        # The factorial controls predate config.arms. Their journal covers all four methods.
+        control_records, control_issues = completed_runs(archived, methods=CONTROL_METHODS)
         issues.extend(errors)
+        issues.extend(f'{folder}: {reason}' for reason in control_issues)
         for seed in archived.get('config', {}).get('seeds', []):
             if seed in references:
                 issues.append(f'duplicate reference seed {seed}')
-            references[seed] = (folder, archived)
+            references[seed] = (folder, archived, control_records, control_issues)
             expected.append(seed)
     expected = sorted(set(expected))
     if len(expected) != 8:
         issues.append(f'expected eight archived seeds, found {len(expected)}')
     if cfg.get('seeds') != expected:
         issues.append('run.config.seeds differs from archived expected seeds')
-    records, journal_issues = completed_runs(report)
-    issues.extend(journal_issues)
+    records, candidate_issues = completed_runs(report)
     selection, errors = read_json(run_dir / 'full/selection.json')
     issues.extend(errors)
+    try:
+        zero_ids = verify_cache(run_dir, report, selection)
+    except INPUT_ERRORS as error:
+        zero_ids = set()
+        candidate_issues.append(f'shared selector cache: {error}')
+    issues.extend(candidate_issues)
     scoring = selection.get('scoring_s')
     if not isinstance(scoring, (float, int)) or not math.isfinite(scoring) or scoring < 0:
         issues.append('missing or invalid cold scoring_s')
@@ -196,8 +212,21 @@ def build_summary(run_dir, reference_dirs=None):
             original_errors.append('original run.status is not ok')
         try:
             verify_files(ORIGINAL)
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except INPUT_ERRORS as error:
             original_errors.append(f'original files: {error}')
+    # Verify each candidate once, even if another seed or the KD arm is missing.
+    candidates = {}
+    for method in methods:
+        for seed in expected:
+            arm, errors = read_json(run_dir / 'full' / f'{seed}-{method}.json')
+            errors += completion_errors(records, cfg, arm, seed, method)
+            if not errors and not candidate_issues:
+                try:
+                    verify_selection(arm, cfg, zero_ids)
+                except INPUT_ERRORS as error:
+                    errors.append(f'{seed}-{method} selection: {error}')
+            candidates[seed, method] = arm, errors
+
     comparisons = []
     for method in methods:
         for baseline in ('random', 'sentence') + (('original-scdp',) if separate else ()):
@@ -205,7 +234,7 @@ def build_summary(run_dir, reference_dirs=None):
             for epoch in (1, 3):
                 rows, excluded = [], []
                 for seed in expected:
-                    folder, archived = references[seed]
+                    folder, archived, control_records, control_issues = references[seed]
                     historical = baseline == 'original-scdp'
                     if historical:
                         folder, archived = ORIGINAL / 'full', original_report
@@ -217,20 +246,22 @@ def build_summary(run_dir, reference_dirs=None):
                                            ('shared_runner_sha256', 'training_runner_sha256'), 'runner')
                     if cfg.get('seeds') != expected:
                         errors.append('run.config.seeds differs from archived expected seeds')
-                    errors += journal_issues
-                    arm, load_errors = read_json(run_dir / 'full' / f'{seed}-{method}.json')
-                    errors += completion_errors(records, cfg, arm, seed, method)
+                    errors += candidate_issues
+                    arm, load_errors = candidates[seed, method]
                     reference_method = method if historical else control
                     ref, ref_errors = read_json(folder / f'{seed}-{reference_method}.json')
                     errors += load_errors + ref_errors
+                    if not historical:
+                        errors += control_issues
+                        errors += completion_errors(control_records, acfg, ref, seed, reference_method)
                     errors += arm_errors(arm, cfg, seed, method) + arm_errors(ref, acfg, seed, reference_method)
                     errors += equal_fields(arm, ref, ('init_sha256', 'validation_ids', 'labels', 'k', 'train_size'), 'pair')
                     if method.endswith('-kd'):
                         errors += equal_fields(cfg, acfg, KD_CONFIG, 'kd_config') + provenance_errors
                         provenance, load_errors = read_json(folder / 'teacher-provenance.json')
                         errors += load_errors + equal_fields(candidate_provenance, provenance, PROVENANCE, 'teacher')
-                        gold, load_errors = read_json(run_dir / 'full' / f'{seed}-scdp.json')
-                        errors += load_errors + equal_fields(arm, gold, ('selected_ids', 'k'), 'gold_kd')
+                        gold, _ = candidates[seed, 'scdp']
+                        errors += equal_fields(arm, gold, ('selected_ids', 'k'), 'gold_kd')
                         if historical:
                             reference_gold, load_errors = read_json(folder / f'{seed}-scdp.json')
                             errors += load_errors + equal_fields(ref, reference_gold, ('selected_ids', 'k'), 'original_gold_kd')
@@ -238,8 +269,8 @@ def build_summary(run_dir, reference_dirs=None):
                     elif not gold_only:
                         kd_path = run_dir / 'full' / f'{seed}-scdp-kd.json'
                         if kd_path.exists():
-                            kd, load_errors = read_json(kd_path)
-                            errors += load_errors + equal_fields(arm, kd, ('selected_ids', 'k'), 'gold_kd')
+                            kd, _ = candidates[seed, 'scdp-kd']
+                            errors += equal_fields(arm, kd, ('selected_ids', 'k'), 'gold_kd')
                     if not errors:
                         try:
                             measured, timing = checkpoint(arm, cfg, epoch)
@@ -316,18 +347,14 @@ def frozen_artifacts():
     return values['CONFIG'], pair
 
 
-def verify_files(run_dir):
-    """Reject stale or damaged selector artifacts before interpreting a complete run."""
-    from hashlib import sha256
+def verify_cache(run_dir, report, selection):
+    """Shared evidence must be valid before any seed can contribute."""
 
     def digest(path):
         return sha256(path.read_bytes()).hexdigest()
 
-    run_dir = Path(run_dir)
-    report = json.loads((run_dir / 'run.json').read_text())
     cfg = report['config']
     stage = run_dir / 'full'
-    selection = json.loads((stage / 'selection.json').read_text())
     pair = report['runner_sha256'], selection['selector_sha256']
     current = digest(ROOT / 'methods/scdp.py'), digest(ROOT / 'methods/scdp_selector.py')
     original_cfg, frozen = frozen_artifacts()
@@ -349,6 +376,29 @@ def verify_files(run_dir):
     env = json.loads((run_dir / 'env.json').read_text())
     if env['lock_sha256'] != digest(ROOT / 'env/kaggle.lock.txt'):
         raise ValueError('Different environment lock')
+    return zero_ids
+
+
+def verify_selection(arm, cfg, zero_ids):
+    checksum = sha256(json.dumps(arm['selected_ids'], separators=(',', ':')).encode()).hexdigest()
+    counts, quotas = arm['bins']['counts'], arm['bins']['quotas']
+    if zero_ids and (not counts or not quotas or counts[0] != len(zero_ids)
+            or len(set(arm['selected_ids']) & zero_ids) != quotas[0]):
+        raise ValueError('Zero-row bin integrity failed')
+    if (checksum != arm['selected_sha256'] or sum(counts) != arm['train_size']
+            or sum(quotas) != arm['k'] or len(counts) != len(quotas)
+            or len(counts) != cfg['scdp']['n_strata']
+            or any(not 0 <= q <= size for q, size in zip(quotas, counts))):
+        raise ValueError('Selection integrity failed')
+
+
+def verify_files(run_dir):
+    """Strict check for callers requiring a complete archive."""
+    run_dir = Path(run_dir)
+    report = json.loads((run_dir / 'run.json').read_text())
+    cfg = report['config']
+    stage = run_dir / 'full'
+    zero_ids = verify_cache(run_dir, report, json.loads((stage / 'selection.json').read_text()))
     records, issues = completed_runs(report)
     if issues:
         raise ValueError('; '.join(issues))
@@ -358,27 +408,35 @@ def verify_files(run_dir):
             errors = completion_errors(records, cfg, arm, seed, method)
             if errors:
                 raise ValueError('; '.join(errors))
-            checksum = sha256(json.dumps(arm['selected_ids'], separators=(',', ':')).encode()).hexdigest()
-            counts, quotas = arm['bins']['counts'], arm['bins']['quotas']
-            if separate and zero_ids and (not counts or not quotas or counts[0] != len(zero_ids)
-                    or len(set(arm['selected_ids']) & zero_ids) != quotas[0]):
-                raise ValueError(f'Zero-row bin integrity failed for {seed}-{method}')
-            if (checksum != arm['selected_sha256'] or sum(counts) != arm['train_size']
-                    or sum(quotas) != arm['k'] or len(counts) != len(quotas)
-                    or len(counts) != cfg['scdp']['n_strata']
-                    or any(not 0 <= q <= size for q, size in zip(quotas, counts))):
-                raise ValueError(f'Selection integrity failed for {seed}-{method}')
+            verify_selection(arm, cfg, zero_ids)
+
+
+def write_summary(run_dir):
+    """Replace a previous result even when this run cannot be interpreted."""
+    try:
+        summary = build_summary(run_dir)
+        if summary['status'] == 'complete':
+            summary['selection'] = selection_diagnostics(run_dir, summary['expected_seeds'])
+        text = json.dumps(summary, indent=2, allow_nan=False)
+    except INPUT_ERRORS as error:
+        summary = dict(status='partial', issues=[f'Invalid input: {error}'],
+                       primary=dict(verdict='partial'), comparisons=[], cold_scoring_s=None)
+        text = json.dumps(summary, indent=2)
+
+    with TemporaryDirectory(dir=run_dir) as tmp:
+        path = Path(tmp) / 'summary.json'
+        path.write_text(text + '\n', encoding='utf-8')
+        path.replace(run_dir / 'summary.json')
+    return summary
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run_dir', type=Path)
     args = parser.parse_args(argv)
-    summary = build_summary(args.run_dir)
-    if summary['status'] == 'complete':
-        verify_files(args.run_dir)
-        summary['selection'] = selection_diagnostics(args.run_dir, summary['expected_seeds'])
-    (args.run_dir / 'summary.json').write_text(json.dumps(summary, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+    summary = write_summary(args.run_dir)
+    for issue in summary['issues']:
+        print(issue)
     for row in summary['comparisons']:
         values = row['metrics']['accuracy']
         delta = 'n/a' if values['mean_pp'] is None else f"{values['mean_pp']:+.3f}"
