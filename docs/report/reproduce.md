@@ -150,6 +150,8 @@ done
 cmp "$W/fragments.json" results/fragment-eval/fragments.json
 ```
 
+В [trailing-space.csv](../../results/fragment-eval/trailing-space.csv) записаны результаты проверки на пробел в конце текста. Для неё в `--test` передали фрагменты и test в двух вариантах, с пробелом и без него, а в конфигурации указали `device: mps` и только третью эпоху.
+
 Для повторного обучения подготовьте каталог с фрагментами вместо test.
 
 ```bash
