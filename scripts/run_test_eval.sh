@@ -17,10 +17,29 @@ for name in ("train_file", "validation_file"):
     hf_hub_download(c["dataset"], c[name], repo_type="dataset", revision=c["dataset_revision"])
 P
 export TOKENIZERS_PARALLELISM=false CUDA_VISIBLE_DEVICES=0
+# Keep the published Python runner unchanged. Bind each new shard to its actual input.
+test_sum=$(cd "$D" && sha256sum test.json)
+run_shard() {
+  local i=$1
+  cd "$D/out/$i"
+  "$PY" -I -u "$D/test_eval.py" "$D/config-$i.json" "$PWD" "$D/saved-selections.json" > experiment.log 2>&1
+  if [[ $(cd "$D" && sha256sum test.json) != "$test_sum" ]]; then
+    echo "test.json changed during shard $i" >&2
+    return 1
+  fi
+  {
+    printf '%s\n' "$test_sum"
+    sha256sum run.json full/*.json
+  } > checksums.sha256
+}
+
+mkdir -p "$D/out"
+for i in "$@"; do
+  mkdir "$D/out/$i"  # refuse to mix a rerun with stale outputs
+done
 pids=()
 for i in "$@"; do
-  mkdir -p "$D/out/$i"
-  "$PY" -I -u "$D/test_eval.py" "$D/config-$i.json" "$D/out/$i" "$D/saved-selections.json" > "$D/out/$i/experiment.log" 2>&1 &
+  run_shard "$i" &
   pids+=($!)
 done
 code=0

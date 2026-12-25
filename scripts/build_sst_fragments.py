@@ -65,19 +65,29 @@ def collect(trees, seen):
     return [dict(idx=i, **row) for i, row in enumerate(rows.values())]
 
 
+def verify_train(train, known):
+    """Check coverage and unambiguous agreement separately, ignoring row order."""
+    glue = {}
+    for text, label in zip(train["sentence"], train["label"], strict=True):
+        glue.setdefault(normalize(text), set()).add(label)
+    matched = glue.keys() & known.keys()
+    agreed = sum(len(glue[k]) == 1 and known[k] - {None} == glue[k] for k in matched)
+    print(f"GLUE train: {len(matched)} of {len(glue)} texts found in the trees, {agreed} labels agree")
+    if not matched or len(matched) < .99 * len(glue):
+        raise ValueError("The trees cover too few GLUE train texts")
+    if agreed < .999 * len(matched):
+        raise ValueError("The trees do not reproduce the GLUE labels")
+    return set(glue) | set(known)
+
+
 def main(args):
     def trees(split):
         return pq.read_table(args.data / f"ptb-{split}.parquet")["ptb_tree"].to_pylist()
 
     train = pq.read_table(args.data / "train.parquet").to_pydict()
     known = known_labels(trees("train"))
-    glue = {normalize(text): label for text, label in zip(train["sentence"], train["label"])}
-    matched = [key for key in glue if key in known]
-    agreed = sum(known[key] - {None} == {glue[key]} for key in matched)
-    print(f"GLUE train: {len(matched)} of {len(glue)} texts found in the trees, {agreed} labels agree")
-    if agreed < .999 * len(matched):
-        raise ValueError("The trees do not reproduce the GLUE labels")
-    rows = collect(trees("test"), set(glue) | set(known))
+    seen = verify_train(train, known)
+    rows = collect(trees("test"), seen)
     print(f"{len(rows)} fragments of {len({row['group'] for row in rows})} test sentences")
     args.out.write_text(json.dumps(rows), encoding="utf-8")
 

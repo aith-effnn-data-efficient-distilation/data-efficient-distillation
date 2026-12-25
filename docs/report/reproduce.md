@@ -115,12 +115,12 @@ cmp "$W/test.json" results/test-eval/test.json
 "$PY" -m scripts.prepare_test_eval "$W/run"
 ```
 
-На машине с T4 выполните `bash run/run_test_eval.sh` и верните каталог `run/out` в `$W/run/out`. Скрипт объединяет две команды исходного запуска, установку и обучение. При [проверке на фрагментах](#проверка-на-фрагментах) его запускали на двух T4, по два процесса на каждой. Затем соберите результаты и проверьте их тем же анализом.
+На машине с T4 выполните `bash run/run_test_eval.sh` и верните каталог `run/out` в `$W/run/out`. Скрипт объединяет две команды исходного запуска, установку и обучение. Используйте новый каталог вывода для каждой части серии. При [проверке на фрагментах](#проверка-на-фрагментах) его запускали на двух T4, по два процесса на каждой. Затем соберите результаты и проверьте их тем же анализом.
 
 ```bash
 R="$W/repeat"
 mkdir -p "$R/full"
-cp results/test-eval/test.json results/test-eval/env.json "$R/"
+cp "$W/run/test.json" results/test-eval/env.json "$R/"
 for i in 0 1 2 3; do
   cp "$W/run/out/$i/full/"4*.json "$R/full/"
   cp "$W/run/out/$i/run.json" "$R/run-$i.json"
@@ -150,7 +150,7 @@ done
 cmp "$W/fragments.json" results/fragment-eval/fragments.json
 ```
 
-В [trailing-space.csv](../../results/fragment-eval/trailing-space.csv) записаны результаты проверки на пробел в конце текста. Для неё в `--test` передали фрагменты и test в двух вариантах, с пробелом и без него, а в конфигурации указали `device: mps` и только третью эпоху.
+Скрипт проверяет два условия по отдельности. В деревьях должны найтись не менее 99% уникальных нормализованных текстов GLUE train. Для найденных текстов требуется не менее 99,9% однозначных совпадений меток. На закреплённых данных найдены 66 698 из 66 978 текстов, совпали 66 690 меток. Если у одного текста несколько разных меток, он не засчитывается как совпадение.
 
 Для повторного обучения подготовьте каталог с фрагментами вместо test.
 
@@ -158,19 +158,49 @@ cmp "$W/fragments.json" results/fragment-eval/fragments.json
 "$PY" -m scripts.prepare_test_eval "$W/fragments-run" --test results/fragment-eval/fragments.json
 ```
 
-На машине с T4 выполните `bash fragments-run/run_test_eval.sh` и верните `fragments-run/out` в `$W/fragments-run/out`. Номера пар seed можно разделить между машинами, например `run_test_eval.sh 0 1` и `run_test_eval.sh 2 3`. Затем соберите результаты в отдельном каталоге, чтобы не перезаписать опубликованные.
+На машине с T4 выполните `bash fragments-run/run_test_eval.sh` и верните `fragments-run/out` в `$W/fragments-run/out`. Номера пар seed можно разделить между машинами, например `run_test_eval.sh 0 1` и `run_test_eval.sh 2 3`. Каждая машина возвращает свой каталог `out/<i>` целиком, включая `checksums.sha256`. При распределённом запуске объедините эти каталоги по номерам, без замены уже существующих частей.
+
+Скрипт запуска фиксирует SHA-256 входного `test.json` перед обучением и сверяет его после завершения каждой части. Затем записывает этот хеш вместе с хешами отчёта и файлов предсказаний. Анализ сверяет их с подготовленным входом и полученными результатами. Эталонные фрагменты проверяются отдельно. Собирать контрольные суммы задним числом из эталона нельзя.
+
+Соберите результаты в новом каталоге.
 
 ```bash
 R="$W/fragment-runs"
-mkdir -p "$R/full" "$W/fragment-eval"
-cp results/fragment-eval/fragments.json "$R/test.json"
+mkdir "$R" "$W/fragment-eval"
+mkdir "$R/full"
+cp "$W/fragments-run/test.json" "$R/test.json"
 cp results/fragment-eval/env.json "$R/"
 cp results/fragment-eval/fragments.json "$W/fragment-eval/"
 for i in 0 1 2 3; do
   cp "$W/fragments-run/out/$i/full/"4*.json "$R/full/"
   cp "$W/fragments-run/out/$i/run.json" "$R/run-$i.json"
+  cp "$W/fragments-run/out/$i/checksums.sha256" "$R/run-$i.sha256"
 done
 "$PY" -m scripts.analyze_fragments --runs "$R" --root "$W/fragment-eval"
 ```
 
-`env.json` здесь нужен только для сверки версий библиотек. Для нового запуска опишите в нём свою машину.
+`env.json` здесь нужен для сверки хеша файла зависимостей. Для нового запуска опишите в нём свою машину. Проверка контрольных сумм обязательна при сборке нового `correct.npz` через `--runs`. Для пересчёта из опубликованного архива она не требуется. В исходной серии эти хеши ещё не записывали.
+
+### Проверка пробела в конце текста
+
+В [trailing-space.csv](../../results/fragment-eval/trailing-space.csv) сохранены значения с Apple M3 Pro. Исходная команда и полные предсказания этой проверки в архив не вошли. Ниже — способ повторить эксперимент по описанному протоколу. Он не подтверждает побитовое совпадение исторического запуска.
+
+Из корня репозитория используйте окружение `$PY` из начала инструкции. Для обучения на Mac нужен PyTorch с поддержкой MPS. Каждый запуск подготовки требует нового каталога.
+
+```bash
+# Подготовка входов и просмотр шести команд без загрузки модели и обучения.
+"$PY" -m scripts.check_trailing_space "$W/space-preview" --device mps --dry-run
+
+# Перед обучением проверяем доступность метрик и MPS.
+"$PY" -c 'from sklearn.metrics import accuracy_score, f1_score; import torch; assert torch.backends.mps.is_available()'
+
+# Повтор эксперимента с обучением и сборкой 24 строк CSV.
+"$PY" -m scripts.check_trailing_space "$W/space" --device mps --seeds 42 43 44
+
+# Только пересчёт CSV из готовых результатов.
+"$PY" -m scripts.check_trailing_space "$W/space" --collect
+```
+
+[Скрипт](../../scripts/check_trailing_space.py) берёт код и настройки из того же ноутбука, что и проверка на test. Для каждой пары из seed и метода (`random-kd`, `sentence-kd`) он вызывает `test_eval.py` в режиме одного обучения через `run_arm`. Студент проходит три эпохи, оценка сохраняется только после третьей. Обычный запуск всей серии через `run_study` требует первой эпохи в `report_epochs`, поэтому конфигурация `[3]` для него не подходит.
+
+В одном `prepared/test.json` записаны четыре блока с уникальными ID. Фрагменты и целые предложения оцениваются в исходном виде и с одним дополнительным пробелом в конце. В `$W/space/full` остаются ответы каждой модели, в `$W/space/trailing-space.csv` — точность по блокам. Для таблицы в [отчёте](../fragments.md) внутри каждого блока вычитайте accuracy Random + KD из accuracy Sentence-Level + KD на том же seed и усредняйте разницы до округления.

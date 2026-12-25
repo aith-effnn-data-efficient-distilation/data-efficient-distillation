@@ -7,6 +7,7 @@ import numpy as np
 from .analyze_test_eval import CONTRASTS, SEEDS, intervals, load
 from .compare_scdp import CONTROL_METHODS
 from .report_analysis import read, require, save
+from .report_encode import sha
 
 ROOT = Path("results/fragment-eval")
 EPOCHS = (1, 3)
@@ -14,11 +15,29 @@ PRIMARY = ("sentence-kd", "random-kd")
 LENGTHS = {"all": (1, 10**6), "1-4": (1, 4), "5-9": (5, 9), "10+": (10, 10**6)}
 
 
+def verify_shards(runs):
+    """Validate the manifests written on the machines running the repeated series."""
+    test_sha = sha(runs / "test.json")
+    reports = sorted(runs.glob("run-*.json"))
+    require(reports, "Missing run reports")
+    for report in reports:
+        manifest = report.with_suffix(".sha256")
+        require(manifest.is_file(), f"Missing evaluation checksums: {manifest}")
+        expected = [f"{test_sha}  test.json", f"{sha(report)}  run.json"]
+        for row in read(report)["completed"]:
+            if row["phase"] == "full":
+                name = f"full/{row['seed']}-{row['method']}.json"
+                expected.append(f"{sha(runs / name)}  {name}")
+        require(sorted(manifest.read_text().splitlines()) == sorted(expected),
+                f"Evaluation input or outputs differ from {manifest}")
+
+
 def pack(runs, out):
     """Verify complete run files against the published series, then keep one bit per answer."""
     evaluated, expected = ([(r["idx"], r["sentence"], r["label"]) for r in read(path)]
                            for path in (runs / "test.json", out / "fragments.json"))
     require(evaluated == expected, "The runs were evaluated on other texts")
+    verify_shards(runs)
     correct = load(runs)[1]["test"]
     bits = np.array([[[correct[m, s, e] for e in EPOCHS] for m in CONTROL_METHODS] for s in SEEDS])
     np.savez_compressed(out / "correct.npz", bits=np.packbits(bits, axis=-1), rows=bits.shape[-1])
