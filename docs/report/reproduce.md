@@ -81,3 +81,37 @@ cmp "$W/grouped.ipynb" notebooks/kaggle-grouped-oof.ipynb
 - [contrasts.csv](../../results/followup/contrasts.csv) содержит парные разницы в п.п. и выборочное SD для accuracy. Группы `pilot` и `confirm` охватывают 42–44 и 45–49. Строки `all` строятся только при наличии восьми пар. Число поражений равно `n − wins − ties`.
 - [subsets.csv](../../results/followup/subsets.csv) использует те же признаки и хеши ID, что и основной анализ. В том числе `margin` и `mismatch` всегда относятся к исходному Teacher, чтобы при замене логитов характеристики одной и той же выборки оставались сопоставимыми.
 - [folds.csv](../../results/followup/folds.csv) показывает размеры половин, пересечения групп и число правильных OOF-ответов Teacher на всём train, среди строк из пересечённых исходным разбиением групп и среди 6 801 предложения. Состав этих трёх множеств для обоих Teacher одинаков. Исходное разбиение воспроизводится по seed 2026 из [кода серии](../../methods/sst_series.py). Для нового разбиения [folds.npy](../../results/followup/grouped/full/folds.npy) хранит объединение упорядоченных индексов обеих половин, граница указана в [паспорте](../../results/followup/grouped/full/teacher-provenance.json). В [teacher.npy](../../results/followup/grouped/full/teacher.npy) строки отсортированы по ID обучающего примера.
+
+## Проверка на test
+
+В [results/test-eval](../../results/test-eval/) сохранены 32 повторных обучения Random и Sentence-Level с KD и без неё, seed 42–49. Для каждой эпохи есть предсказания на validation и test. Seed разделены на четыре процесса, у каждого свой `run-*.json`. Процессы делили одну Tesla T4, поэтому время в этих файлах нельзя сравнивать с сериями Kaggle.
+
+| Файл | Содержание |
+|---|---|
+| [test.json](../../results/test-eval/test.json) | 1 819 строк GLUE test с метками SetFit |
+| [scores.csv](../../results/test-eval/scores.csv) | Метрики каждого запуска на обеих выборках |
+| [contrasts.csv](../../results/test-eval/contrasts.csv) | Парные разницы. `low` и `high` — границы более широкого из двух 95% интервалов |
+
+[Анализ](../../scripts/analyze_test_eval.py) сверяет ID, начальные веса и все предсказания на validation с опубликованной серией, затем пересчитывает таблицы. Обучение не требуется.
+
+```bash
+"$PY" -m scripts.analyze_test_eval --out "$W/test-eval"
+```
+
+Для пересборки меток используются [GLUE](https://huggingface.co/datasets/nyu-mll/glue/tree/bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c/sst2) и [SetFit](https://huggingface.co/datasets/SetFit/sst2/tree/00ea8ccb7a54b4e3780a3e51aa3f80361ff849c0) тех же ревизий, что и в основной работе. `$W/data` уже содержит train и validation.
+
+```bash
+curl -fLsS "$base/test-00000-of-00001.parquet" -o "$W/data/test.parquet"
+for split in dev test; do
+  curl -fLsS "https://huggingface.co/datasets/SetFit/sst2/resolve/00ea8ccb7a54b4e3780a3e51aa3f80361ff849c0/$split.jsonl" -o "$W/data/setfit-$split.jsonl"
+done
+"$PY" -m scripts.build_sst_test --data "$W/data" --out "$W/test.json"
+cmp "$W/test.json" results/test-eval/test.json
+```
+
+Для повторного обучения подготовьте каталог и скопируйте его на машину с Linux x86_64, Python 3.13 и одной T4. Код берётся из [ноутбука факторной серии](../../notebooks/kaggle-6-sentence-kd-confirm.ipynb), к нему добавлена только [оценка на test](../../methods/test_eval.py).
+
+```bash
+"$PY" -m scripts.prepare_test_eval "$W/run"
+bash "$W/run/run_test_eval.sh"
+```
