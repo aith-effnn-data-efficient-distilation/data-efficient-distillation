@@ -65,13 +65,20 @@ def load(root=ROOT):
     return rows, correct
 
 
-def intervals(diff, draws=5000):
-    """95% intervals in p.p. for a seed-by-example matrix: paired t over seeds, and a two-way bootstrap."""
+def intervals(diff, sizes=None, draws=5000):
+    """95% intervals in p.p.: paired t over seeds, and a two-way bootstrap over seeds and groups of examples.
+
+    Rows of diff are seeds. Columns are sums over a group with sizes[j] examples, or single examples by default.
+    """
     n, k = diff.shape
-    d = diff.mean(axis=1)
+    sizes = np.ones(k) if sizes is None else np.asarray(sizes)
+    d = diff.sum(axis=1) / sizes.sum()
     half = stats.t.ppf(.975, n - 1) * d.std(ddof=1) / n ** .5
     rng = np.random.default_rng(0)
-    means = [diff[rng.integers(0, n, n)].mean(axis=0)[rng.integers(0, k, k)].mean() for _ in range(draws)]
+    means = []
+    for _ in range(draws):
+        seeds, groups = rng.integers(0, n, n), rng.integers(0, k, k)
+        means.append(diff[seeds].mean(axis=0)[groups].sum() / sizes[groups].sum())
     return (d.mean() - half, d.mean() + half), tuple(np.percentile(means, [2.5, 97.5]))
 
 
