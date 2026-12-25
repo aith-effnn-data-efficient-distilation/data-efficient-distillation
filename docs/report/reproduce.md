@@ -115,7 +115,7 @@ cmp "$W/test.json" results/test-eval/test.json
 "$PY" -m scripts.prepare_test_eval "$W/run"
 ```
 
-На машине с T4 выполните `bash run/run_test_eval.sh` и верните каталог `run/out` в `$W/run/out`. Скрипт объединяет две команды исходного запуска, установку и обучение. Целиком в таком виде его на GPU не запускали. Затем соберите результаты и проверьте их тем же анализом.
+На машине с T4 выполните `bash run/run_test_eval.sh` и верните каталог `run/out` в `$W/run/out`. Скрипт объединяет две команды исходного запуска, установку и обучение. В таком виде его проверили на двух T4 при [проверке на фрагментах](#проверка-на-фрагментах). Затем соберите результаты и проверьте их тем же анализом.
 
 ```bash
 R="$W/repeat"
@@ -129,3 +129,31 @@ done
 ```
 
 Анализ остановится, если хотя бы одно предсказание на validation отличается от опубликованного. На другой видеокарте или с другими версиями библиотек такое расхождение возможно.
+
+## Проверка на фрагментах
+
+В [results/fragment-eval](../../results/fragment-eval/) хранятся [фрагменты с метками](../../results/fragment-eval/fragments.json) и [correct.npz](../../results/fragment-eval/correct.npz), где для каждого seed, режима, эпохи и фрагмента записано, верен ли ответ. Полные файлы запусков занимают 44 МБ и в репозиторий не вошли. Перед сжатием их сверили с опубликованной серией тем же кодом, что и проверку на test.
+
+Пересчёт таблиц без обучения:
+
+```bash
+"$PY" -m scripts.analyze_fragments
+```
+
+Пересборка фрагментов из [деревьев SST](https://huggingface.co/datasets/stanfordnlp/sst/tree/8a7d55ee01d70b8ae53e0b3c66a83b2a6198c2a7/ptb):
+
+```bash
+for split in train test; do
+  curl -fLsS "https://huggingface.co/datasets/stanfordnlp/sst/resolve/8a7d55ee01d70b8ae53e0b3c66a83b2a6198c2a7/ptb/$split/0000.parquet" -o "$W/data/ptb-$split.parquet"
+done
+"$PY" -m scripts.build_sst_fragments --data "$W/data" --out "$W/fragments.json"
+cmp "$W/fragments.json" results/fragment-eval/fragments.json
+```
+
+Для повторного обучения подготовьте каталог с фрагментами вместо test. Дальше действуйте как в [проверке на test](#проверка-на-test). Номера пар seed можно разделить между машинами, например `run_test_eval.sh 0 1` и `run_test_eval.sh 2 3`.
+
+```bash
+"$PY" -m scripts.prepare_test_eval "$W/fragments-run" --test results/fragment-eval/fragments.json
+```
+
+Собранный каталог с `full/`, `run-*.json`, `env.json` и фрагментами под именем `test.json` передайте в `scripts.analyze_fragments --runs`. Эта команда перезапишет `correct.npz` и таблицы.
