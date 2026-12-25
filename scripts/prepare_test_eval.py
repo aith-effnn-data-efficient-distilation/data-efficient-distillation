@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 
 NOTEBOOK = Path("notebooks/kaggle-6-sentence-kd-confirm.ipynb")
+TEST = Path("results/test-eval/test.json")
 SHARDS = [[42, 43], [44, 45], [46, 47], [48, 49]]
 
 
@@ -20,7 +21,7 @@ def notebook_inputs(path=NOTEBOOK):
     return values
 
 
-def prepare(out):
+def prepare(out, test=TEST):
     out.mkdir(parents=True)
     inputs = notebook_inputs()
     files = {**inputs["SUPPORT_FILES"], "factorial.py": inputs["RUNNER"], "lock.txt": inputs["LOCK_TEXT"]}
@@ -28,11 +29,14 @@ def prepare(out):
         files[f"config-{i}.json"] = json.dumps({**inputs["CONFIG"], "seeds": seeds})
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8")
-    for source in ("methods/test_eval.py", "results/test-eval/test.json", "scripts/run_test_eval.sh"):
+    for source in ("methods/test_eval.py", "scripts/run_test_eval.sh"):
         shutil.copy(source, out)
+    shutil.copy(test, out / "test.json")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("out", type=Path)
-    prepare(p.parse_args().out)
+    p.add_argument("--test", type=Path, default=TEST, help="labelled rows to evaluate")
+    args = p.parse_args()
+    prepare(args.out, args.test)
