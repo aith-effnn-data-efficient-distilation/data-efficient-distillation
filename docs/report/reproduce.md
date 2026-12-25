@@ -84,7 +84,7 @@ cmp "$W/grouped.ipynb" notebooks/kaggle-grouped-oof.ipynb
 
 ## Проверка на test
 
-В [results/test-eval](../../results/test-eval/) сохранены 32 повторных обучения Random и Sentence-Level с KD и без неё, seed 42–49. Для каждой эпохи есть предсказания на validation и test. Seed разделены на четыре процесса, у каждого свой `run-*.json`. Процессы делили одну Tesla T4, поэтому время в этих файлах нельзя сравнивать с сериями Kaggle.
+В [results/test-eval](../../results/test-eval/) сохранены 32 повторных обучения Random и Sentence-Level с KD и без неё, seed 42–49. Для эпох 1 и 3 есть предсказания на validation и test. Seed разделены на четыре процесса, у каждого свой `run-*.json`. Процессы делили одну Tesla T4, поэтому время в этих файлах нельзя сравнивать с сериями Kaggle.
 
 | Файл | Содержание |
 |---|---|
@@ -113,5 +113,19 @@ cmp "$W/test.json" results/test-eval/test.json
 
 ```bash
 "$PY" -m scripts.prepare_test_eval "$W/run"
-bash "$W/run/run_test_eval.sh"
 ```
+
+На машине с T4 выполните `bash run/run_test_eval.sh` и верните каталог `run/out` в `$W/run/out`. Скрипт объединяет две команды исходного запуска, установку и обучение. Целиком в таком виде его на GPU не запускали. Затем соберите результаты и проверьте их тем же анализом.
+
+```bash
+R="$W/repeat"
+mkdir -p "$R/full"
+cp results/test-eval/test.json results/test-eval/env.json "$R/"
+for i in 0 1 2 3; do
+  cp "$W/run/out/$i/full/"4*.json "$R/full/"
+  cp "$W/run/out/$i/run.json" "$R/run-$i.json"
+done
+"$PY" -m scripts.analyze_test_eval --root "$R" --out "$R"
+```
+
+Анализ остановится, если хотя бы одно предсказание на validation отличается от опубликованного. На другой видеокарте или с другими версиями библиотек такое расхождение возможно.

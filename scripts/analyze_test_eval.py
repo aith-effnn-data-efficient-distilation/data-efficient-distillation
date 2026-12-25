@@ -91,8 +91,8 @@ def contrasts(correct):
     return rows
 
 
-def main(out):
-    rows, correct = load()
+def main(root, out):
+    rows, correct = load(root)
     out.mkdir(parents=True, exist_ok=True)
     save(out / "scores.csv", rows)
     effects = contrasts(correct)
@@ -105,5 +105,7 @@ def main(out):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--out", type=Path, default=ROOT)
-    main(p.parse_args().out)
+    args = p.parse_args()
+    main(args.root, args.out)
