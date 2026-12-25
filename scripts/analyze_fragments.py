@@ -6,7 +6,7 @@ import numpy as np
 
 from .analyze_test_eval import CONTRASTS, SEEDS, intervals, load
 from .compare_scdp import CONTROL_METHODS
-from .report_analysis import read, save
+from .report_analysis import read, require, save
 
 ROOT = Path("results/fragment-eval")
 EPOCHS = (1, 3)
@@ -16,6 +16,9 @@ LENGTHS = {"all": (1, 10**6), "1-4": (1, 4), "5-9": (5, 9), "10+": (10, 10**6)}
 
 def pack(runs, out):
     """Verify complete run files against the published series, then keep one bit per answer."""
+    evaluated, expected = ([(r["idx"], r["sentence"], r["label"]) for r in read(path)]
+                           for path in (runs / "test.json", out / "fragments.json"))
+    require(evaluated == expected, "The runs were evaluated on other texts")
     correct = load(runs)[1]["test"]
     bits = np.array([[[correct[m, s, e] for e in EPOCHS] for m in CONTROL_METHODS] for s in SEEDS])
     np.savez_compressed(out / "correct.npz", bits=np.packbits(bits, axis=-1), rows=bits.shape[-1])

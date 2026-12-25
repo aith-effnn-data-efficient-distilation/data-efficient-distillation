@@ -115,7 +115,7 @@ cmp "$W/test.json" results/test-eval/test.json
 "$PY" -m scripts.prepare_test_eval "$W/run"
 ```
 
-На машине с T4 выполните `bash run/run_test_eval.sh` и верните каталог `run/out` в `$W/run/out`. Скрипт объединяет две команды исходного запуска, установку и обучение. В таком виде его проверили на двух T4 при [проверке на фрагментах](#проверка-на-фрагментах). Затем соберите результаты и проверьте их тем же анализом.
+На машине с T4 выполните `bash run/run_test_eval.sh` и верните каталог `run/out` в `$W/run/out`. Скрипт объединяет две команды исходного запуска, установку и обучение. При [проверке на фрагментах](#проверка-на-фрагментах) его запускали на двух T4, по два процесса на каждой. Затем соберите результаты и проверьте их тем же анализом.
 
 ```bash
 R="$W/repeat"
@@ -150,10 +150,25 @@ done
 cmp "$W/fragments.json" results/fragment-eval/fragments.json
 ```
 
-Для повторного обучения подготовьте каталог с фрагментами вместо test. Дальше действуйте как в [проверке на test](#проверка-на-test). Номера пар seed можно разделить между машинами, например `run_test_eval.sh 0 1` и `run_test_eval.sh 2 3`.
+Для повторного обучения подготовьте каталог с фрагментами вместо test.
 
 ```bash
 "$PY" -m scripts.prepare_test_eval "$W/fragments-run" --test results/fragment-eval/fragments.json
 ```
 
-Собранный каталог с `full/`, `run-*.json`, `env.json` и фрагментами под именем `test.json` передайте в `scripts.analyze_fragments --runs`. Эта команда перезапишет `correct.npz` и таблицы.
+На машине с T4 выполните `bash fragments-run/run_test_eval.sh` и верните `fragments-run/out` в `$W/fragments-run/out`. Номера пар seed можно разделить между машинами, например `run_test_eval.sh 0 1` и `run_test_eval.sh 2 3`. Затем соберите результаты в отдельном каталоге, чтобы не перезаписать опубликованные.
+
+```bash
+R="$W/fragment-runs"
+mkdir -p "$R/full" "$W/fragment-eval"
+cp results/fragment-eval/fragments.json "$R/test.json"
+cp results/fragment-eval/env.json "$R/"
+cp results/fragment-eval/fragments.json "$W/fragment-eval/"
+for i in 0 1 2 3; do
+  cp "$W/fragments-run/out/$i/full/"4*.json "$R/full/"
+  cp "$W/fragments-run/out/$i/run.json" "$R/run-$i.json"
+done
+"$PY" -m scripts.analyze_fragments --runs "$R" --root "$W/fragment-eval"
+```
+
+`env.json` здесь нужен только для сверки версий библиотек. Для нового запуска опишите в нём свою машину.

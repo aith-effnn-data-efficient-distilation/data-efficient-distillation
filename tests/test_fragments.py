@@ -31,6 +31,10 @@ class FragmentTest(unittest.TestCase):
         t, boot = intervals(np.tile(2. * sizes, (8, 1)), sizes, draws=50)
         np.testing.assert_allclose([*t, *boot], 2)
 
+    def test_pack_rejects_runs_on_other_texts(self):
+        with self.assertRaisesRegex(ValueError, "other texts"):
+            fragments.pack(Path("results/test-eval"), fragments.ROOT)
+
     def test_archive_reproduces_the_primary_comparison(self):
         rows, correct = read(fragments.ROOT / "fragments.json"), fragments.unpack()
         self.assertEqual(correct.shape, (8, 4, 2, len(rows)))

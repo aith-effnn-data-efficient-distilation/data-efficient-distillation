@@ -48,7 +48,10 @@ def known_labels(trees):
 
 
 def collect(trees, seen):
-    """Keep each new non-neutral phrase once, as in GLUE train. Whole sentences are excluded."""
+    """Keep each new non-neutral phrase once. Whole sentences are excluded.
+
+    Unlike GLUE train, phrases of neutral sentences stay in. docs/fragments.md reports the result without them.
+    """
     parsed = [phrases(tree) for tree in trees]
     whole = {normalize(sentence[-1][1]) for sentence in parsed}
     rows = {}
