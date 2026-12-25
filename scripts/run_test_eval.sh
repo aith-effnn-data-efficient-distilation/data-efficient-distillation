@@ -1,0 +1,18 @@
+#!/bin/bash
+# Run inside the folder made by scripts/prepare_test_eval.py. Linux x86_64, Python 3.13, one Tesla T4.
+# Four processes share the GPU, so the recorded times are not comparable with the Kaggle series.
+set -euo pipefail
+D=$(cd "$(dirname "$0")" && pwd)  # absolute, because every arm runs in its own temporary directory
+python3 -m venv --without-pip "$D/venv"
+PY="$D/venv/bin/python"
+python3 -m pip --python "$PY" install --no-cache-dir --only-binary=:all: --no-deps --require-hashes -r "$D/lock.txt"
+export TOKENIZERS_PARALLELISM=false CUDA_VISIBLE_DEVICES=0
+pids=()
+for i in 0 1 2 3; do
+  mkdir -p "$D/out/$i"
+  "$PY" -I -u "$D/test_eval.py" "$D/config-$i.json" "$D/out/$i" "$D/saved-selections.json" > "$D/out/$i/experiment.log" 2>&1 &
+  pids+=($!)
+done
+code=0
+for pid in "${pids[@]}"; do wait "$pid" || code=1; done
+exit $code
